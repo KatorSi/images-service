@@ -1,0 +1,26 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+
+    paths:
+        - app/
+        - config
+        - database
+        - routes
+
+    # Level 10 is the highest level
+    level: 5
+
+    parallel:
+        maximumNumberOfProcesses: 4
+
+    noUnnecessaryCollectionCall: false
+        checkMissingIterableValueType: false
+
+    ignoreErrors:
+        - '#PHPDoc tag @var#'
+
+#    excludePaths:
+#        - ./*/*/FileToBeExcluded.php
