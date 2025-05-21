@@ -12,5 +12,4 @@ use OpenApi\Attributes as OA;
 )]
 class BaseResource extends JsonResource
 {
-
 }

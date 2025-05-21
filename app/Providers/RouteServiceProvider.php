@@ -10,16 +10,6 @@ use Illuminate\Support\Facades\Route;
 
 class RouteServiceProvider extends ServiceProvider
 {
-    protected $namespace = 'App\Http\Controllers';
-    /**
-     * The path to the "home" route for your application.
-     *
-     * Typically, users are redirected here after authentication.
-     *
-     * @var string
-     */
-    public const HOME = '/dashboard';
-
     /**
      * Define your route model bindings, pattern filters, and other route configuration.
      *
@@ -29,25 +19,21 @@ class RouteServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
 
-        $this->routes(function() {
+        $this->routes(function () {
             Route::middleware('api')
                 ->prefix('v1')
                 ->group(base_path('routes/v1.php'));
-
-            Route::middleware('web')
-                ->group(base_path('routes/web.php'));
         });
     }
 
     /**
-     * Configure the rate limiters for the application.
+     * Configure the rate limiters for the application
      *
      * @return void
      */
     protected function configureRateLimiting()
     {
-        RateLimiter::for('v1', function (Request $request)
-        {
+        RateLimiter::for('v1', function (Request $request) {
             return Limit::perMinute(60)
                 ->by($request->user()?->id ?: $request->ip());
         });

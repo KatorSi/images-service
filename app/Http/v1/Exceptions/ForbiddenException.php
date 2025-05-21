@@ -2,7 +2,6 @@
 
 namespace App\Http\v1\Exceptions;
 
-use Exception;
 use Illuminate\Http\JsonResponse;
 
 /**

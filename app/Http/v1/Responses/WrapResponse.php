@@ -67,34 +67,12 @@ class WrapResponse
      * При наличии ошибки, путь до файла и номер строки
      * @var string|null
      */
-    //todo придумать вариант, как вывести в случае, если используется тестовая площадка
-    //    #[OA\Property(
-    //        property: 'file',
-    //        nullable: true,
-    //    )]
     protected ?string $file = null;
 
     /**
      * При наличии ошибки, путь до stack-trace
      * @var array|null
      */
-    //todo придумать вариант, как вывести в случае, если используется тестовая площадка
-    // #[OA\Property(
-    //    property: 'stack',
-    //    schema: 'mixedList',
-    //    items: new OA\Items(
-    //        oneOf: [
-    //            new OA\Property(
-    //                type: 'string',
-    //                nullable: true,
-    //            ),
-    //            new OA\Property(
-    //                type: 'array',
-    //                items: new OA\Items(type: 'string'),
-    //            ),
-    //        ],
-    //    ),
-    // )]
     protected ?array $stack = null;
 
     /**
@@ -118,7 +96,7 @@ class WrapResponse
         if (env('APP_ENV') !== 'prod' && $exception) {
             $this->setFile($exception);
             $this->setTrace($exception);
-        } else if ($success){
+        } elseif ($success) {
             $this->body = $body;
         }
     }

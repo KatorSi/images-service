@@ -3,9 +3,7 @@
 namespace App\Http\v1\Controllers;
 
 use App\Http\v1\Responses\Response;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Foundation\Bus\DispatchesJobs;
-use Illuminate\Foundation\Validation\ValidatesRequests;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Routing\Controller as BaseController;
 use OpenApi\Attributes as OA;
 
@@ -15,20 +13,23 @@ use OpenApi\Attributes as OA;
     title: 'Seller API',
 )]
 #[OA\Server(
-    url: 'http://10.2.5.14:3021/v1',
+    url: 'http://10.2.5.14:84',
     description: 'RC Sandbox',
 )]
 #[OA\Server(
-    url: 'http://10.2.5.4:3021/v1',
+    url: 'http://10.2.5.4:84',
     description: 'Maslov Sandbox',
 )]
 #[OA\Server(
-    url: 'http://10.2.5.7:3021/v1',
+    url: 'http://10.2.5.7:84',
     description: 'Pak Sandbox',
 )]
 #[OA\Tag(
     name: 'Projects',
     description: 'API методы проекта',
+)]
+#[OA\PathItem(
+    path: '/v1',
 )]
 #[OA\SecurityScheme(
     securityScheme: 'bearerAuth',
