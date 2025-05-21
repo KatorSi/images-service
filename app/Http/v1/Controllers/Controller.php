@@ -3,14 +3,16 @@
 namespace App\Http\v1\Controllers;
 
 use App\Http\v1\Responses\Response;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Routing\Controller as BaseController;
 use OpenApi\Attributes as OA;
 
 #[OA\Info(
     version: '1.0.0',
-    description: 'Api методы',
-    title: 'Seller API',
+    description: 'Api методы каталога телеаптеки',
+    title: 'Catalog API',
 )]
 #[OA\Server(
     url: 'http://10.2.5.14:84',
@@ -40,10 +42,5 @@ use OpenApi\Attributes as OA;
 )]
 class Controller extends BaseController
 {
-    public function welcome()
-    {
-        return new Response(
-            new JsonResource('Hello, this is api')
-        );
-    }
+    use AuthorizesRequests, ValidatesRequests;
 }
