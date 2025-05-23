@@ -56,7 +56,7 @@ class CategoryService
     }
 
     /**
-     * Возвращает конкретную категорию
+     * Возвращает данные конкретной категории
      *
      * @param int $id
      * @return Category

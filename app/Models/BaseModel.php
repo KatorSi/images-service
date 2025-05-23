@@ -2,10 +2,13 @@
 
 namespace App\Model;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BaseModel extends Model
 {
+    use HasFactory, SoftDeletes;
 
     /**
      * Указывает, должны ли атрибуты модели быть в snake_case.
