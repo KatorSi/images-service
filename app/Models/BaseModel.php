@@ -253,9 +253,9 @@ class BaseModel extends Model
              * Получает столбцы для выборки, преобразуя camelCase в snake_case.
              *
              * @param array|string $columns
-             * @return EloquentBuilder
+             * @return EloquentBuilder|Collection
              */
-            public function get($columns = ['*']): EloquentBuilder
+            public function get($columns = ['*']): EloquentBuilder|Collection
             {
                 if (is_array($columns)) {
                     $columns = array_map(function ($column)

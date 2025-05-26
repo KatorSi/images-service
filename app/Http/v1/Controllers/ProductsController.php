@@ -36,7 +36,7 @@ class ProductsController extends Controller
      * @return Response
      */
     #[OA\Get(
-        path: 'v1/products',
+        path: '/v1/products',
         tags: ['Products'],
         parameters: [
             new OA\Parameter(
@@ -98,7 +98,7 @@ class ProductsController extends Controller
      * @throws Throwable
      */
     #[OA\Post(
-        path: 'v1/products',
+        path: '/v1/products',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(ref: CreateProductsRequest::class)
@@ -176,9 +176,20 @@ class ProductsController extends Controller
         path: '/v1/products/{id}',
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(ref: UpdateProductsRequest::class)
+            content: new OA\JsonContent(
+                ref: UpdateProductsRequest::class
+            )
         ),
         tags: ['Products'],
+        parameters: [
+            new OA\Parameter(
+                name: 'id',
+                description: 'ИД товара',
+                in: 'path',
+                required: true,
+                example: '01970c53-96e3-72a4-b12f-6e258439321f',
+            ),
+        ],
         responses: [
             new OA\Response(
                 response: Response::HTTP_OK,
@@ -317,7 +328,7 @@ class ProductsController extends Controller
      * @return Response
      */
     #[OA\Get(
-        path: 'v1/products/{id}',
+        path: '/v1/products/{id}',
         tags: ['Products'],
         parameters: [
             new OA\Parameter(

@@ -7,6 +7,7 @@ use OpenApi\Attributes as OA;
 /**
  * Запрос на создание нового товара
  *
+ * @property string $id
  * @property string $name
  * @property string $categoryId
  * @property string $activeIngredient
@@ -32,6 +33,7 @@ class UpdateProductsRequest extends ProductsRequest
     public function rules(): array
     {
         return [
+            'id' => 'uuid',
             'name' => 'string|max:100',
             'categoryId' => 'uuid',
             'activeIngredient' => 'uuid',
