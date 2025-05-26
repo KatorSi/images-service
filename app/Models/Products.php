@@ -31,8 +31,8 @@ class Products extends BaseModel
     #[OA\Property(
         property: 'id',
         description: 'Идентификатор товара',
-        type: 'integer',
-        example: 22
+        type: 'uuid',
+        example: '01970c53-96e3-72a4-b12f-6e258439321f'
     )]
     #[OA\Property(
         property: 'name',
@@ -109,12 +109,6 @@ class Products extends BaseModel
 
     /** @var string $table Таблица в БД */
     protected $table = 'products';
-
-    /** @var string $primaryKey Первичный ключ таблицы. */
-    protected $primaryKey = 'id';
-
-    /** @var bool $incrementing Автоинкрементный ли первичный ключ. */
-    public $incrementing = true;
 
     /** @var array */
     protected $guarded = ['id'];

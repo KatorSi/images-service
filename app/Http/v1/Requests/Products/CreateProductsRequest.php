@@ -9,7 +9,7 @@ use OpenApi\Attributes as OA;
  * Запрос на создание нового товара
  *
  * @property string $name
- * @property int $categoryId
+ * @property string $categoryId
  * @property string $activeIngredient
  * @property string $dosage
  * @property string $manufacturer
@@ -44,7 +44,7 @@ class CreateProductsRequest extends ProductsRequest
     {
         return [
             'name' => 'required|string|max:100',
-            'categoryId' => 'required|integer',
+            'categoryId' => 'required|uuid',
             'activeIngredient' => 'required|uuid',
             'dosage' => 'required|string|max:100',
             'manufacturer' => 'required|uuid',

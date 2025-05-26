@@ -34,8 +34,8 @@ class ProductsResource extends OneResource
     #[OA\Property(
         property: 'id',
         description: 'Идентификатор',
-        type: 'integer',
-        example: 3,
+        type: 'uuid',
+        example: '01970c53-96e3-72a4-b12f-6e258439321f',
     )]
     #[OA\Property(
         property: 'name',
@@ -46,8 +46,8 @@ class ProductsResource extends OneResource
     #[OA\Property(
         property: 'categoryId',
         description: 'Идентификатор категории',
-        type: 'integer',
-        example: 2,
+        type: 'uuid',
+        example: '01970c53-96e3-72a4-b12f-6e258439321f',
     )]
     #[OA\Property(
         property: 'activeIngredient',

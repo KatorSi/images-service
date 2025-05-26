@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -17,10 +18,10 @@ use Illuminate\Support\Str;
  */
 class BaseModel extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, HasUuids;
 
     /**
-     * Указывает, должны ли атрибуты модели быть в snake_case.
+     * Указывает, должны ли атрибуты модели быть в snake_case
      *
      * @var bool
      */
@@ -46,7 +47,14 @@ class BaseModel extends Model
      *
      * @var string $primaryKey
      */
-    protected $primaryKey = 'uuid';
+    protected $primaryKey = 'id';
+
+    /**
+     * Тип первичного ключа
+     *
+     * @var string $keyType
+     */
+    protected $keyType = 'string';
 
     /**
      * Указывает, инкрементное ли поле первичного ключа
