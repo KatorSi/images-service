@@ -1,4 +1,4 @@
-# Default Laravel Template
+# Teleapteka Catalog Service
 
 ## Для поддержки coding style
 
