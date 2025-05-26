@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\v1\Services\ProductsService;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,5 +22,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         JsonResource::$wrap = 'body';
+
+        $this->app->bind(ProductsService::class, fn() => new ProductsService());
     }
 }

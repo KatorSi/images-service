@@ -2,10 +2,8 @@
 
 namespace App\Http\v1\Controllers;
 
-use App\Http\v1\Responses\Response;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Validation\ValidatesRequests;
-use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Routing\Controller as BaseController;
 use OpenApi\Attributes as OA;
 
