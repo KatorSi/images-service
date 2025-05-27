@@ -44,7 +44,7 @@ class CreateProductsRequest extends ProductsRequest
     {
         return [
             'name' => 'required|string|max:100',
-            'categoryId' => 'required|uuid',
+            'categoryId' => 'required|int',
             'activeIngredient' => 'required|uuid',
             'dosage' => 'required|string|max:100',
             'manufacturer' => 'required|uuid',
