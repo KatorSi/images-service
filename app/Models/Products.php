@@ -134,6 +134,7 @@ class Products extends BaseModel
     protected $casts = [
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
+        'deleted_at' => 'timestamp'
     ];
 
 }

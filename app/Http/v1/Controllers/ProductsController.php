@@ -168,7 +168,7 @@ class ProductsController extends Controller
     /**
      * Метод обновления продукта
      *
-     * @param int $id
+     * @param string $id
      * @param UpdateProductsRequest $request
      * @return Response
      */
@@ -238,7 +238,7 @@ class ProductsController extends Controller
             ),
         ]
     )]
-    public function update(int $id, UpdateProductsRequest $request): Response
+    public function update(string $id, UpdateProductsRequest $request): Response
     {
         return new Response(
             new ProductsResource($this->productService->update($id, $request)),
@@ -250,7 +250,7 @@ class ProductsController extends Controller
     /**
      * Метод удаления продукта
      *
-     * @param int $id
+     * @param string $id
      * @return Response
      */
     #[OA\Delete(
@@ -312,7 +312,7 @@ class ProductsController extends Controller
             ),
         ]
     )]
-    public function delete(int $id): Response
+    public function delete(string $id): Response
     {
         return new Response(
             new ProductsResource($this->productService->delete($id)),
@@ -324,7 +324,7 @@ class ProductsController extends Controller
     /**
      * Метод получения конкретного продукта
      *
-     * @param int $id
+     * @param string $id
      * @return Response
      */
     #[OA\Get(
@@ -389,7 +389,7 @@ class ProductsController extends Controller
             ),
         ],
     )]
-    public function get(int $id): Response
+    public function get(string $id): Response
     {
         return new Response(
             new ProductsResource($this->productService->get($id)),

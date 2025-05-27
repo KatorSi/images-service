@@ -9,6 +9,7 @@ use App\Http\v1\Requests\Products\UpdateProductsRequest;
 use App\Models\Products;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Str;
 use Throwable;
 
 class ProductsService
@@ -56,17 +57,19 @@ class ProductsService
     /**
      * Обновляет данные существующего товара
      *
-     * @param int $id
+     * @param string $id
      * @param UpdateProductsRequest $request
      * @return Products
      */
-    public function update(int $id, UpdateProductsRequest $request): Products
+    public function update(string $id, UpdateProductsRequest $request): Products
     {
+        $this->checkUuid($id);
+
         $product = Products::query()->where('id', $id)->notDeleted()->first();
         if (!$product) {
             $this->throwMissProduct();
         }
-        $product->update(...$request->toArray());
+        $product->updateOrFail($request->toArray());
 
         return $product;
     }
@@ -74,11 +77,13 @@ class ProductsService
     /**
      * Удаляет товар
      *
-     * @param int $id
+     * @param string $id
      * @return Products
      */
-    public function delete(int $id): Products
+    public function delete(string $id): Products
     {
+        $this->checkUuid($id);
+
         $product = Products::query()->findOrFail($id);
         $product->deletedAt = time();
         $product->save();
@@ -89,16 +94,31 @@ class ProductsService
     /**
      * Возвращает данные существующего товара
      *
-     * @param int $id
+     * @param string $id
      * @return Products
      */
-    public function get(int $id): Products
+    public function get(string $id): Products
     {
+        $this->checkUuid($id);
+
         $product = Products::query()->where('id', $id)->notDeleted()->first();
         if (!$product) {
             $this->throwMissProduct();
         }
         return $product;
+    }
+
+    /**
+     *
+     *
+     * @param string $uuid
+     * @return void
+     */
+    public function checkUuid(string $uuid): void
+    {
+        if (!Str::isUuid($uuid)) {
+            $this->throwInvalidUuid();
+        }
     }
 
     /**
@@ -119,5 +139,15 @@ class ProductsService
     public function throwMissProduct(): BadRequestException
     {
         throw new BadRequestException('Товар не найден', 404);
+    }
+
+    /**
+     * Ошибка невалидного uuid
+     *
+     * @return BadRequestException
+     */
+    public function throwInvalidUuid(): BadRequestException
+    {
+        throw new BadRequestException('Передан невалидный uuid', 400);
     }
 }

@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class BaseModel extends Model
 {
-    use HasFactory, SoftDeletes, HasUuids;
+    use HasFactory, HasUuids;
 
     /**
      * Указывает, должны ли атрибуты модели быть в snake_case
