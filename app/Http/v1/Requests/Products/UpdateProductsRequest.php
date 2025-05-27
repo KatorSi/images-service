@@ -35,7 +35,7 @@ class UpdateProductsRequest extends ProductsRequest
         return [
             'id' => 'uuid',
             'name' => 'string|max:100',
-            'categoryId' => 'integer',
+            'categoryId' => 'uuid',
             'activeIngredient' => 'uuid',
             'dosage' => 'string|max:100',
             'manufacturer' => 'uuid',

@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('name');
-            $table->integer('category_id');
+            $table->uuid('category_id');
             $table->uuid('active_ingredient');
             $table->string('dosage');
             $table->uuid('manufacturer');
