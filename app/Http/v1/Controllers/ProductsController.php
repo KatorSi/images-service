@@ -15,7 +15,6 @@ use Throwable;
 
 class ProductsController extends Controller
 {
-
     /** @var ProductsService */
     private ProductsService $productService;
 

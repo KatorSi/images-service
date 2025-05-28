@@ -13,7 +13,6 @@ use Throwable;
 
 class ProductsService
 {
-
     /**
      * Возвращает список товаров
      *

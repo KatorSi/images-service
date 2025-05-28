@@ -11,7 +11,6 @@ use OpenApi\Attributes as OA;
 )]
 class ProductsRequest extends FormRequest
 {
-
     #[OA\Property(
         property: 'name',
         description: 'Название товара',

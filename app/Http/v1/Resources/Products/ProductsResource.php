@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\v1\Resources\Products;
 
 use App\Http\v1\Resources\OneResource;
@@ -30,7 +31,6 @@ use OpenApi\Attributes as OA;
 )]
 class ProductsResource extends OneResource
 {
-
     #[OA\Property(
         property: 'id',
         description: 'Идентификатор',

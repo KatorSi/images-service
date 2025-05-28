@@ -93,7 +93,9 @@ test('Delete', function () {
  */
 function mockPaginator(array $items): MockInterface
 {
-    return mock(LengthAwarePaginator::class, fn ($mock) => $mock
+    return mock(
+        LengthAwarePaginator::class,
+        fn ($mock) => $mock
         ->shouldReceive([
             'items' => $items,
             'total' => count($items),
@@ -113,7 +115,9 @@ function mockPaginator(array $items): MockInterface
  */
 function mockService(string $method, $returnValue): ProductsService
 {
-    return mock(ProductsService::class, fn ($mock) => $mock
+    return mock(
+        ProductsService::class,
+        fn ($mock) => $mock
         ->shouldReceive($method)
         ->once()
         ->andReturn($returnValue)

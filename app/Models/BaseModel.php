@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -18,7 +17,8 @@ use Illuminate\Support\Str;
  */
 class BaseModel extends Model
 {
-    use HasFactory, HasUuids;
+    use HasFactory;
+    use HasUuids;
 
     /**
      * Указывает, должны ли атрибуты модели быть в snake_case
@@ -73,7 +73,7 @@ class BaseModel extends Model
      */
     public function newEloquentBuilder($query): EloquentBuilder
     {
-        return new class($query) extends EloquentBuilder {
+        return new class ($query) extends EloquentBuilder {
             /**
              * Добавляет условие where к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
@@ -156,8 +156,7 @@ class BaseModel extends Model
              */
             public function whereBetween($column, $values, $boolean = 'and', $not = false): EloquentBuilder
             {
-                if(is_string($column))
-                {
+                if (is_string($column)) {
                     $column = Str::snake($column);
                 }
                 return parent::whereBetween($column, $values, $boolean, $not);
@@ -258,8 +257,7 @@ class BaseModel extends Model
             public function get($columns = ['*']): EloquentBuilder|Collection
             {
                 if (is_array($columns)) {
-                    $columns = array_map(function ($column)
-                    {
+                    $columns = array_map(function ($column) {
                         return is_string($column) ? Str::snake($column) : $column;
                     }, $columns);
                 }

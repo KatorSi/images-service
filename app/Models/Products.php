@@ -27,7 +27,6 @@ use OpenApi\Attributes as OA;
 )]
 class Products extends BaseModel
 {
-
     #[OA\Property(
         property: 'id',
         description: 'Идентификатор товара',

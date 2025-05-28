@@ -13,7 +13,6 @@ use OpenApi\Attributes as OA;
 )]
 class ProductsListResource extends ListResource
 {
-
     #[OA\Property(
         property: 'list',
         description: 'Список товаров',

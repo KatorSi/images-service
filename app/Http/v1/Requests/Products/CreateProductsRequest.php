@@ -33,7 +33,6 @@ use OpenApi\Attributes as OA;
 )]
 class CreateProductsRequest extends ProductsRequest
 {
-
     /**
      * Список правил валидации для запроса.
      *

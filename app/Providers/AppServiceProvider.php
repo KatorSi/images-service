@@ -23,6 +23,6 @@ class AppServiceProvider extends ServiceProvider
     {
         JsonResource::$wrap = 'body';
 
-        $this->app->bind(ProductsService::class, fn() => new ProductsService());
+        $this->app->bind(ProductsService::class, fn () => new ProductsService());
     }
 }
