@@ -8,7 +8,6 @@ use App\Http\v1\Requests\Products\CreateProductsRequest;
 use App\Http\v1\Requests\Products\UpdateProductsRequest;
 use App\Models\Products;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Str;
 use Throwable;
 

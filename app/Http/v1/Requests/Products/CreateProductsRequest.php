@@ -2,7 +2,6 @@
 
 namespace App\Http\v1\Requests\Products;
 
-use Illuminate\Validation\Validator;
 use OpenApi\Attributes as OA;
 
 /**
