@@ -85,8 +85,13 @@ test('Delete', function () {
     ]);
 });
 
-
-function mockPaginator($items): MockInterface
+/**
+ * Мок пагинатора
+ *
+ * @param array<string, mixed> $items
+ * @return MockInterface
+ */
+function mockPaginator(array $items): MockInterface
 {
     return mock(LengthAwarePaginator::class, fn ($mock) => $mock
         ->shouldReceive([
@@ -99,6 +104,13 @@ function mockPaginator($items): MockInterface
     );
 }
 
+/**
+ * Мок сервиса ProductsService
+ *
+ * @param string $method
+ * @param $returnValue
+ * @return ProductsService
+ */
 function mockService(string $method, $returnValue): ProductsService
 {
     return mock(ProductsService::class, fn ($mock) => $mock
@@ -108,7 +120,16 @@ function mockService(string $method, $returnValue): ProductsService
     );
 }
 
-function assertJsonResponse($response, int $status, array $expected): void
+/**
+ * Проверка ответа на соответствие ожидаемому значению
+ *
+ * @param Response $response
+ * @param int $status
+ * @param array<string, mixed> $expected
+ * @return void
+ * @throws JsonException
+ */
+function assertJsonResponse(Response $response, int $status, array $expected): void
 {
     expect($response)
         ->toBeInstanceOf(Response::class)
