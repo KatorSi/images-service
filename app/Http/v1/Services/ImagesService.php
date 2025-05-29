@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\v1\Services;
+
+use App\Http\v1\Exceptions\BadRequestException;
+use App\Http\v1\Requests\Images\CreateImagesRequest;
+use App\Http\v1\Requests\Images\UpdateImagesRequest;
+use App\Models\Images;
+use App\Models\Products;
+use Throwable;
+
+class ImagesService
+{
+    /**
+     * Создает/загружает изображение
+     *
+     * @param CreateImagesRequest $request
+     * @return Images
+     * @throws Throwable
+     */
+    public function create(CreateImagesRequest $request): Images
+    {
+        $imageExists = Images::query()->where('name', $request->name)->notDeleted()->exists();
+        if ($imageExists) {
+            $this->throwImageExists();
+        }
+
+        $image = new Images($request->toArray());
+        $image->saveOrFail();
+
+        return $image;
+    }
+
+    /**
+     * Обновление изображения
+     *
+     * @param int $id
+     * @param UpdateImagesRequest $request
+     * @return Images
+     */
+    public function update(int $id, UpdateImagesRequest $request): Images
+    {
+        $this->checkUuid($id);
+
+        $product = Products::query()->where('id', $id)->notDeleted()->first();
+        if (!$product) {
+            $this->throwMissProduct();
+        }
+        $product->updateOrFail($request->toArray());
+
+        return $product;
+    }
+
+    /**
+     * Изображение существует
+     *
+     * @return BadRequestException
+     */
+    public function throwImageExists(): BadRequestException
+    {
+        throw new BadRequestException('Изображение уже существует', 409);
+    }
+}

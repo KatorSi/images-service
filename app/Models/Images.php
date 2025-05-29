@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Models;
+
+use OpenApi\Attributes as OA;
+
+/**
+ * Модель изображений
+ *
+ * @property string $id
+ * @property string $name
+ * @property string $productId
+ * @property string $path
+ * @property int $createdAt
+ * @property int $updatedAt
+ * @property int $deletedAt
+ */
+#[OA\Schema(
+    title: 'Images Model',
+    xml: new OA\Xml(name: 'Images')
+)]
+class Images extends BaseModel
+{
+    #[OA\Property(
+        property: 'id',
+        description: 'Идентификатор изображения',
+        type: 'uuid',
+        example: '01970c53-96e3-72a4-b12f-6e258439321f'
+    )]
+    #[OA\Property(
+        property: 'name',
+        description: 'Название',
+        type: 'string',
+        example: 'фото на память.jpg'
+    )]
+    #[OA\Property(
+        property: 'productId',
+        description: 'Идентификатор привязанного товара',
+        type: 'string',
+        example: '550e8400-e29b-41d4-a716-446655440000',
+    )]
+    #[OA\Property(
+        property: 'path',
+        description: 'относительный путь до изображения',
+        type: 'string',
+        example: 'path/to/image/folder',
+    )]
+    #[OA\Property(
+        property: 'createdAt',
+        description: 'Дата создания товара',
+        type: 'integer',
+        example: 1747829746,
+    )]
+    #[OA\Property(
+        property: 'updatedAt',
+        description: 'Дата обновления товара',
+        type: 'integer',
+        example: 1747829746,
+    )]
+    #[OA\Property(
+        property: 'deletedAt',
+        description: 'Дата удаления товара',
+        type: 'integer',
+        example: null,
+    )]
+
+    /** @var string $table Таблица в БД */
+    protected $table = 'images';
+
+    /** @var array<int, string> */
+    public $fillable = [
+        'name',
+        'productId',
+        'path',
+    ];
+}

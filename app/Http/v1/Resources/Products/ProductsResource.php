@@ -10,9 +10,9 @@ use OpenApi\Attributes as OA;
 /**
  * Вывод данных о товаре
  *
- * @property int $id
+ * @property string $id
  * @property string $name
- * @property int $categoryId
+ * @property string $categoryId
  * @property string $activeIngredient
  * @property string $dosage
  * @property string $manufacturer

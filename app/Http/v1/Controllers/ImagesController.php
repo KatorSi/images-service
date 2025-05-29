@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\v1\Controllers;
+
+use App\Http\v1\Requests\Images\CreateImagesRequest;
+use App\Http\v1\Requests\Images\UpdateImagesRequest;
+use App\Http\v1\Resources\Images\ImagesResource;
+use App\Http\v1\Services\ImagesService;
+use App\Http\v1\Responses\Response;
+use Throwable;
+
+class ImagesController extends Controller
+{
+    /** @var ImagesService $imagesService */
+    private ImagesService $imagesService;
+
+    /**
+     * Конструктор контроллера изображений
+     *
+     * @param ImagesService $imagesService
+     */
+    public function __construct(ImagesService $imagesService)
+    {
+        $this->imagesService = $imagesService;
+    }
+
+    /**
+     * Метод создания/загрузки изображения
+     *
+     * @param CreateImagesRequest $request
+     * @return Response
+     * @throws Throwable
+     */
+    public function create(CreateImagesRequest $request): Response
+    {
+        return new Response(
+            new ImagesResource($this->imagesService->create($request)),
+            status: Response::HTTP_CREATED,
+            message: 'Изображение загружено'
+        );
+    }
+
+    /**
+     * Метод обновления изображения
+     *
+     * @param int $id
+     * @param UpdateImagesRequest $request
+     * @return Response
+     */
+    public function update(int $id, UpdateImagesRequest $request): Response
+    {
+        return new Response(
+            new ImagesResource($this->imagesService->update($id, $request)),
+        );
+    }
+}

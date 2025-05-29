@@ -7,9 +7,9 @@ use OpenApi\Attributes as OA;
 /**
  * Модель товара
  *
- * @property int $id
+ * @property string $id
  * @property string $name
- * @property int $categoryId
+ * @property string $categoryId
  * @property string $activeIngredient
  * @property string $dosage
  * @property string $manufacturer
@@ -109,10 +109,7 @@ class Products extends BaseModel
     /** @var string $table Таблица в БД */
     protected $table = 'products';
 
-    /** @var array */
-    protected $guarded = ['id'];
-
-    /** @var list<string> */
+    /** @var array<int, string> */
     protected $fillable = [
         'name',
         'categoryId',
