@@ -107,7 +107,7 @@ class ProductsService
     }
 
     /**
-     *
+     * Проверка uuid на валидность
      *
      * @param string $uuid
      * @return void
