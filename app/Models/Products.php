@@ -109,7 +109,7 @@ class Products extends BaseModel
     /** @var string $table Таблица в БД */
     protected $table = 'products';
 
-    /** @var array */
+    /** @var array<int, string>|bool */
     protected $guarded = ['id'];
 
     /** @var list<string> */
