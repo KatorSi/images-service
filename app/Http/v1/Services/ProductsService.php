@@ -65,7 +65,7 @@ class ProductsService
 
         $product = Products::query()->where('id', $id)->notDeleted()->first();
         if (!$product) {
-            $this->throwMissProduct();
+            $this->throwNotFoundProduct();
         }
         $product->updateOrFail($request->toArray());
 
@@ -101,7 +101,7 @@ class ProductsService
 
         $product = Products::query()->where('id', $id)->notDeleted()->first();
         if (!$product) {
-            $this->throwMissProduct();
+            $this->throwNotFoundProduct();
         }
         return $product;
     }
@@ -134,7 +134,7 @@ class ProductsService
      *
      * @return BadRequestException
      */
-    public function throwMissProduct(): BadRequestException
+    public function throwNotFoundProduct(): BadRequestException
     {
         throw new BadRequestException('Товар не найден', 404);
     }
