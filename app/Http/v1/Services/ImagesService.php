@@ -44,11 +44,45 @@ class ImagesService
 
         $product = Products::query()->where('id', $id)->notDeleted()->first();
         if (!$product) {
-            $this->throwMissProduct();
+            $this->throwNotFoundImage();
         }
         $product->updateOrFail($request->toArray());
 
         return $product;
+    }
+
+    /**
+     * Удаление изображение
+     *
+     * @param int $id
+     * @return Images
+     */
+    public function delete(int $id): Images
+    {
+        $this->checkUuid($id);
+
+        $image = Images::query()->findOrFail($id);
+        $image->deletedAt = time();
+        $image->save();
+
+        return $image;
+    }
+
+    /**
+     * Получение конкретного изображения
+     *
+     * @param int $id
+     * @return Images
+     */
+    public function get(int $id): Images
+    {
+        $this->checkUuid($id);
+
+        $image = Images::query()->where('id', $id)->notDeleted()->first();
+        if (!$image) {
+            $this->throwNotFoundImage();
+        }
+        return $image;
     }
 
     /**
@@ -59,5 +93,15 @@ class ImagesService
     public function throwImageExists(): BadRequestException
     {
         throw new BadRequestException('Изображение уже существует', 409);
+    }
+
+    /**
+     * Изображение отсутствует
+     *
+     * @return BadRequestException
+     */
+    public function throwNotFoundImage(): BadRequestException
+    {
+        throw new BadRequestException('Изображение отсутствует', 404);
     }
 }
