@@ -53,4 +53,33 @@ class ImagesController extends Controller
             new ImagesResource($this->imagesService->update($id, $request)),
         );
     }
+
+    /**
+     * Метод для удаления изображения
+     *
+     * @param int $id
+     * @return Response
+     */
+    public function delete(int $id): Response
+    {
+        return new Response(
+            new ImagesResource($this->imagesService->delete($id)),
+            status: Response::HTTP_OK,
+            message: 'Изображение успешно удалено'
+        );
+    }
+
+    /**
+     * Метод выдачи конкретного изображения
+     *
+     * @param int $id
+     * @return Response
+     */
+    public function get(int $id): Response
+    {
+        return new Response(
+            new ImagesResource($this->imagesService->get($id)),
+            status: Response::HTTP_OK
+        );
+    }
 }
