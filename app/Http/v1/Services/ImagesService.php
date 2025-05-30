@@ -7,10 +7,13 @@ use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImagesRequest;
 use App\Models\Images;
 use App\Models\Products;
+use App\Traits\CheckUuidTrait;
 use Throwable;
 
 class ImagesService
 {
+    use CheckUuidTrait;
+
     /**
      * Создает/загружает изображение
      *
