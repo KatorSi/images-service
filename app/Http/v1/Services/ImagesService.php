@@ -2,8 +2,9 @@
 
 namespace App\Http\v1\Services;
 
+use App\Http\v1\Dto\ImageDto;
 use App\Http\v1\Exceptions\BadRequestException;
-use App\Http\v1\Requests\Images\CreateImagesRequest;
+use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Requests\Images\UpdateImagesRequest;
 use App\Models\Images;
 use App\Models\Products;
@@ -14,24 +15,27 @@ class ImagesService
 {
     use CheckUuidTrait;
 
+    private ImagePathGenerator $imagePathGenerator;
+
+    private ImageProcessorService $imageProcessorService;
+
+    public function construct(ImagePathGenerator $imagePathGenerator, ImageProcessorService $imageProcessorService): void
+    {
+        $this->imagePathGenerator = $imagePathGenerator;
+        $this->imageProcessorService = $imageProcessorService;
+    }
+
     /**
      * Создает/загружает изображение
      *
-     * @param CreateImagesRequest $request
+     * @param ImageDto $dto
      * @return Images
+     *
      * @throws Throwable
      */
-    public function create(CreateImagesRequest $request): Images
+    public function create(ImageDto $dto): Images
     {
-        $imageExists = Images::query()->where('name', $request->name)->notDeleted()->exists();
-        if ($imageExists) {
-            $this->throwImageExists();
-        }
-
-        $image = new Images($request->toArray());
-        $image->saveOrFail();
-
-        return $image;
+        $imageNumber = $this->imagePathGenerator->getNextImageNumber($dto->uuid, $dto->typeId, $dto->name);
     }
 
     /**
@@ -72,7 +76,7 @@ class ImagesService
     }
 
     /**
-     * Получение конкретного изображения
+     * Получение изображения товара (исходника)
      *
      * @param int $id
      * @return Images
@@ -81,11 +85,50 @@ class ImagesService
     {
         $this->checkUuid($id);
 
-        $image = Images::query()->where('id', $id)->notDeleted()->first();
+        // заменить число типа на константу
+        $image = Images::query()
+            ->where('product_id', $id)
+            ->where('type_id', 1)
+            ->notDeleted()
+            ->first();
         if (!$image) {
             $this->throwNotFoundImage();
         }
+
         return $image;
+    }
+
+    /**
+     * Обработка изображения заданием
+     *
+     * @param string $uuid
+     * @param string $tempPath
+     * @return void
+     */
+    public function processImage(string $uuid, string $tempPath): void
+    {
+        $image = Images::query()->findOrFail($uuid);
+        $product = $image->product;
+        $this->imageProcessorService->processImage();
+    }
+
+    /**
+     * Возвращает dto изображения
+     *
+     * @param Images $image
+     * @return ImageDto
+     */
+    public function buildImageDto(Images $image): ImageDto
+    {
+        return new ImageDto(
+            uuid: $image->id,
+            name: $image->name,
+            path: $image->path,
+            typeId: $image->typeId,
+            productId: $image->productId,
+            mimeType: $image->mimeType,
+            size: $image->size,
+        );
     }
 
     /**

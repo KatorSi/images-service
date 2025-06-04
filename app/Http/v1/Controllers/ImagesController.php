@@ -5,13 +5,13 @@ namespace App\Http\v1\Controllers;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImagesRequest;
 use App\Http\v1\Resources\Images\ImagesResource;
-use App\Http\v1\Services\ImagesService;
 use App\Http\v1\Responses\Response;
+use App\Http\v1\Services\ImagesService;
 use Throwable;
 
 class ImagesController extends Controller
 {
-    /** @var ImagesService $imagesService */
+    /** @var ImagesService */
     private ImagesService $imagesService;
 
     /**
@@ -29,6 +29,7 @@ class ImagesController extends Controller
      *
      * @param CreateImagesRequest $request
      * @return Response
+     *
      * @throws Throwable
      */
     public function create(CreateImagesRequest $request): Response

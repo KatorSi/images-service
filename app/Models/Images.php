@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OpenApi\Attributes as OA;
 
 /**
@@ -10,6 +11,9 @@ use OpenApi\Attributes as OA;
  * @property string $id
  * @property string $name
  * @property string $productId
+ * @property int $typeId
+ * @property string $mimeType
+ * @property int $size
  * @property string $path
  * @property int $createdAt
  * @property int $updatedAt
@@ -64,13 +68,14 @@ class Images extends BaseModel
         example: null,
     )]
 
-    /** @var string $table Таблица в БД */
+    /** Таблица в БД */
     protected $table = 'images';
 
     /** @var array<int, string> */
-    public $fillable = [
-        'name',
-        'productId',
-        'path',
-    ];
+    public $guarded = [];
+
+    public function product(): BelongsTo
+    {
+        return $this->belongsTo(Products::class, 'productId', 'id');
+    }
 }

@@ -22,8 +22,7 @@ return new class () extends Migration {
             $table->uuid('primary_packing');
             $table->uuid('release_form');
             $table->boolean('is_prescription')->default(false);
-            $table->bigInteger('created_at')
-                ->default(new Expression('extract(epoch from now())::integer'));
+            $table->bigInteger('created_at');
             $table->bigInteger('updated_at')->nullable();
             $table->bigInteger('deleted_at')->nullable();
         });

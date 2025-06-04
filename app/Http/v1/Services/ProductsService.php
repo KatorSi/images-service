@@ -37,6 +37,7 @@ class ProductsService
      *
      * @param CreateProductsRequest $request
      * @return Products
+     *
      * @throws Throwable
      */
     public function create(CreateProductsRequest $request): Products
@@ -46,7 +47,7 @@ class ProductsService
             $this->throwProductExists();
         }
 
-        $product = new Products($request->toArray());
+        $product = Products::create($request->toArray()); // new Products($request->toArray());
         $product->saveOrFail();
 
         return $product->setRawAttributes($product->getOriginal());
@@ -103,6 +104,7 @@ class ProductsService
         if (!$product) {
             $this->throwMissProduct();
         }
+
         return $product;
     }
 

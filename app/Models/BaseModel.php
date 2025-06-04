@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 
 /**
  * @see BaseModel::scopeNotDeleted()
+ *
  * @method static EloquentBuilder|BaseModel notDeleted()
  */
 class BaseModel extends Model
@@ -31,35 +32,35 @@ class BaseModel extends Model
      * Формат хранения дат в модели.
      * 'U' (Unix timestamp)
      *
-     * @var string $dateFormat
+     * @var string
      */
     protected $dateFormat = 'U';
 
     /**
      * Указывает, нужно ли автоматически обновлять поля 'created_at' и 'updated_at'
      *
-     * @var bool $timestamps
+     * @var bool
      */
     public $timestamps = true;
 
     /**
      * Указывает первичный ключ таблицы
      *
-     * @var string $primaryKey
+     * @var string
      */
     protected $primaryKey = 'id';
 
     /**
      * Тип первичного ключа
      *
-     * @var string $keyType
+     * @var string
      */
     protected $keyType = 'string';
 
     /**
      * Указывает, инкрементное ли поле первичного ключа
      *
-     * @var bool $incrementing
+     * @var bool
      */
     public $incrementing = false;
 
@@ -73,7 +74,8 @@ class BaseModel extends Model
      */
     public function newEloquentBuilder($query): EloquentBuilder
     {
-        return new class ($query) extends EloquentBuilder {
+        return new class($query) extends EloquentBuilder
+        {
             /**
              * Добавляет условие where к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
@@ -89,6 +91,7 @@ class BaseModel extends Model
                 if (is_string($column)) {
                     $column = Str::snake($column);
                 }
+
                 return parent::where($column, $operator, $value, $boolean);
             }
 
@@ -107,6 +110,7 @@ class BaseModel extends Model
                 if (is_string($column)) {
                     $column = Str::snake($column);
                 }
+
                 return parent::whereIn($column, $values, $boolean, $not);
             }
 
@@ -124,6 +128,7 @@ class BaseModel extends Model
                 if (is_string($column)) {
                     $column = Str::snake($column);
                 }
+
                 return parent::whereNotIn($column, $values, $boolean);
             }
 
@@ -141,6 +146,7 @@ class BaseModel extends Model
                 if (is_string($column)) {
                     $column = Str::snake($column);
                 }
+
                 return parent::orWhere($column, $operator, $value);
             }
 
@@ -159,6 +165,7 @@ class BaseModel extends Model
                 if (is_string($column)) {
                     $column = Str::snake($column);
                 }
+
                 return parent::whereBetween($column, $values, $boolean, $not);
             }
 
@@ -176,6 +183,7 @@ class BaseModel extends Model
                 if (is_string($columns)) {
                     $columns = Str::snake($columns);
                 }
+
                 return parent::whereNull($columns, $boolean, $not);
             }
 
@@ -192,6 +200,7 @@ class BaseModel extends Model
                 if (is_string($columns)) {
                     $columns = Str::snake($columns);
                 }
+
                 return parent::whereNotNull($columns, $boolean);
             }
 
@@ -209,6 +218,7 @@ class BaseModel extends Model
                 if (is_string($column)) {
                     $column = Str::snake($column);
                 }
+
                 return parent::orWhereNull($column, $boolean, $not);
             }
 
@@ -224,6 +234,7 @@ class BaseModel extends Model
                 if (is_string($column)) {
                     $column = Str::snake($column);
                 }
+
                 return parent::orWhereNotNull($column);
             }
 
@@ -245,6 +256,7 @@ class BaseModel extends Model
                 }
 
                 $key = Str::snake($key);
+
                 return parent::pluck($column, $key);
             }
 
@@ -284,6 +296,7 @@ class BaseModel extends Model
                         $values[$key] = $snakeValue;
                     }
                 }
+
                 return parent::upsert($values, $uniqueBy, $update);
             }
         };
@@ -347,6 +360,7 @@ class BaseModel extends Model
     public function setAttribute($key, $value): mixed
     {
         $snakeKey = Str::snake($key);
+
         return parent::setAttribute($snakeKey, $value);
     }
 
@@ -358,6 +372,7 @@ class BaseModel extends Model
     public function getArrayableAttributes(): array
     {
         $attributes = parent::getArrayableAttributes();
+
         return collect($attributes)->mapWithKeys(function ($value, $key) {
             return [Str::camel($key) => $value];
         })->toArray();
@@ -371,6 +386,7 @@ class BaseModel extends Model
     public function attributesToArray(): array
     {
         $attributes = parent::attributesToArray();
+
         return collect($attributes)
             ->mapWithKeys(function ($value, $key) {
                 return [Str::camel($key) => $value];

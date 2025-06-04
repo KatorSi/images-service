@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use OpenApi\Attributes as OA;
 
 /**
@@ -106,7 +108,9 @@ class Products extends BaseModel
         example: null,
     )]
 
-    /** @var string $table Таблица в БД */
+    /**
+     * Таблица в БД
+     */
     protected $table = 'products';
 
     /** @var array<int, string> */
@@ -119,7 +123,7 @@ class Products extends BaseModel
         'country',
         'primaryPacking',
         'releaseForm',
-        'isPrescription'
+        'isPrescription',
     ];
 
     /**
@@ -130,7 +134,16 @@ class Products extends BaseModel
     protected $casts = [
         'created_at' => 'timestamp',
         'updated_at' => 'timestamp',
-        'deleted_at' => 'timestamp'
+        'deleted_at' => 'timestamp',
     ];
 
+    /**
+     * Получение всех связанных изображений
+     *
+     * @return HasMany
+     */
+    public function images(): HasMany
+    {
+        return $this->hasMany(Images::class, 'productId');
+    }
 }
