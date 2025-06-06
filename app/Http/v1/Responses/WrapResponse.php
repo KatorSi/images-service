@@ -2,8 +2,9 @@
 
 namespace App\Http\v1\Responses;
 
-use Throwable;
+use JsonException;
 use OpenApi\Attributes as OA;
+use Throwable;
 
 /**
  * Обвертка над ответом.
@@ -18,6 +19,7 @@ class WrapResponse
 {
     /**
      * Результат обработки запроса
+     *
      * @var bool
      */
     #[OA\Property(
@@ -30,18 +32,20 @@ class WrapResponse
 
     /**
      * Код ответа приложения
+     *
      * @var int|string
      */
     #[OA\Property(
-        property: 'code',
+        property: 'status',
         description: 'Код ответа приложения',
         type: 'int',
         default: 200,
     )]
-    public int|string $code;
+    public int|string $status;
 
     /**
      * Сообщение об ошибке
+     *
      * @var string
      */
     #[OA\Property(
@@ -54,6 +58,7 @@ class WrapResponse
 
     /**
      * Тело ответа
+     *
      * @var mixed
      */
     #[OA\Property(
@@ -65,35 +70,36 @@ class WrapResponse
 
     /**
      * При наличии ошибки, путь до файла и номер строки
+     *
      * @var string|null
      */
     protected ?string $file = null;
 
     /**
      * При наличии ошибки, путь до stack-trace
+     *
      * @var array|null
      */
     protected ?array $stack = null;
 
     /**
-     * @param mixed $body
-     * @param bool $success
-     * @param int|string $code
-     * @param string $message
-     * @param Throwable|null $exception
+     * @param  mixed  $body
+     * @param  bool  $success
+     * @param  int|string  $status
+     * @param  string  $message
+     * @param  Throwable|null  $exception
      */
     public function __construct(
         mixed $body,
         bool $success = true,
-        int|string $code = 200,
+        int|string $status = 200,
         string $message = '',
         ?Throwable $exception = null
     ) {
         $this->success = $success;
         $this->message = $message;
-        $this->code = $code;
-
-        if (env('APP_ENV') !== 'prod' && $exception) {
+        $this->status = $status;
+        if ($exception !== null && config('app.debug')) {
             $this->setFile($exception);
             $this->setTrace($exception);
         } elseif ($success) {
@@ -103,6 +109,7 @@ class WrapResponse
 
     /**
      * @return string
+     * @throws JsonException
      */
     public function __toString(): string
     {
@@ -115,38 +122,39 @@ class WrapResponse
     public function toArray(): array
     {
         $result = get_object_vars($this);
-        if (env('APP_ENV') === 'prod' || env('APP_ENV') === 'testing') {
-            unset($result['file']);
-            unset($result['stack']);
+        if (!config('app.debug')) {
+            unset($result['file'], $result['stack']);
             if (!$this->success) {
                 unset($result['body']);
             }
         }
+
         return $result;
     }
 
     /**
      * @return string
+     * @throws JsonException
      */
     public function toJson(): string
     {
-        return json_encode($this->toArray());
+        return json_encode($this->toArray(), JSON_THROW_ON_ERROR);
     }
 
     /**
-     * @param Throwable $e
+     * @param  Throwable  $e
      * @return void
      */
-    public function setFile(Throwable $e)
+    public function setFile(Throwable $e): void
     {
         $this->file = "{$e->getFile()} at line {$e->getLine()}";
     }
 
     /**
-     * @param Throwable $e
+     * @param  Throwable  $e
      * @return void
      */
-    public function setTrace(Throwable $e)
+    public function setTrace(Throwable $e): void
     {
         $this->stack = $e->getTrace();
     }
