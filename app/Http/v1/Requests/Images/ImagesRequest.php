@@ -58,6 +58,6 @@ class ImagesRequest extends FormRequest
         return true;
     }
 
-    /** @var bool $stopOnFirstFailure */
+    /** @var bool */
     public $stopOnFirstFailure = false;
 }

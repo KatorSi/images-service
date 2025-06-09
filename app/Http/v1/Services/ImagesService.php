@@ -2,40 +2,174 @@
 
 namespace App\Http\v1\Services;
 
-use App\Http\v1\Dto\ImageDto;
+use App\Http\v1\Dto\Images\ImageRequestDTO;
+use App\Http\v1\Enums\ImageOperations;
+use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
-use App\Http\v1\Helpers\ImagePathGenerator;
+use App\Http\v1\Jobs\Images\ProcessImageJob;
+use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImagesRequest;
 use App\Models\Images;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
-use Throwable;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Foundation\Bus\PendingDispatch;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ImagesService
 {
     use CheckUuidTrait;
 
-    private ImagePathGenerator $imagePathGenerator;
-
     private ImageProcessorService $imageProcessorService;
 
-    public function construct(ImagePathGenerator $imagePathGenerator, ImageProcessorService $imageProcessorService): void
+    public function __construct(ImageProcessorService $imageProcessorService)
     {
-        $this->imagePathGenerator = $imagePathGenerator;
         $this->imageProcessorService = $imageProcessorService;
     }
 
     /**
      * Создает/загружает изображение
      *
-     * @param ImageDto $dto
-     * @return Images
-     *
-     * @throws Throwable
+     * @param CreateImagesRequest $request
+     * @return PendingDispatch
      */
-    public function create(ImageDto $dto): Images
+    public function create(CreateImagesRequest $request): PendingDispatch
     {
-        $imageNumber = $this->imagePathGenerator->getNextImageNumber($dto->uuid, $dto->typeId, $dto->name);
+        $uuid = Str::uuid()->toString();
+
+        $data = $this->prepareRequestForJob($request, 'createImage', 'create');
+
+        // TODO: создать запись в новую таблицу задания, если таковая появится
+        // TODO: сохранять файл во временное хранилище
+        // $this->createProcessImageJob($request, $uuid);
+
+        $this->processImage($data);
+
+        // Для теста функционала будем вызывать обработку руками
+        // return ProcessImageJob::dispatch($data, $uuid);
+    }
+
+    public function getOperations(int $typeId, string $method): array
+    {
+        $type = ImageType::getTypeByCode($typeId);
+        $isOriginal = $type === ImageType::TYPE_ORIGINAL;
+
+        return match ([$isOriginal, $method]) {
+            [true, 'create'] => [
+                ImageOperations::WEBP,
+                ImageOperations::SAVE_CREATE,
+            ],
+            [true, 'update'] => [
+                ImageOperations::WEBP,
+                ImageOperations::SAVE_UPDATE,
+            ],
+            [false, 'create'] => [
+                ImageOperations::RESIZE,
+                ImageOperations::OPTIMIZE,
+                ImageOperations::WEBP,
+                ImageOperations::SAVE_CREATE,
+            ],
+            [false, 'update'] => [
+                ImageOperations::RESIZE,
+                ImageOperations::OPTIMIZE,
+                ImageOperations::WEBP,
+                ImageOperations::SAVE_UPDATE,
+            ],
+            [true, 'delete'], [false, 'delete'] => [
+                ImageOperations::DELETE,
+            ],
+            default => [],
+        };
+    }
+
+    /**
+     * Подготовка запроса к работе задания
+     *
+     * @param CreateImagesRequest $request
+     * @param string $queue
+     * @param string $method
+     * @return array<string, mixed>
+     */
+    public function prepareRequestForJob(CreateImagesRequest $request, string $queue, string $method): array
+    {
+        $preparedRequest = $request->toArray();
+        $preparedRequest['images'] = $this->prepareFilesForJob($request);
+        $preparedRequest['operations'] = $this->getOperations($request->typeId, $method);
+        $preparedRequest['queue'] = $queue;
+
+        return $preparedRequest;
+    }
+
+    /**
+     * Сохраняет изображения для работы задания
+     *
+     * @param CreateImagesRequest $request
+     * @return array
+     */
+    private function prepareFilesForJob(CreateImagesRequest $request): array
+    {
+        $processedFiles = [];
+        $disk = Storage::disk('local');
+
+        foreach ($request->images as $image) {
+            $originalName = $image->getClientOriginalName();
+            /** @var UploadedFile $image */
+            $randHash = substr(md5($request->productId), 0, 6);
+            $dirPath = 'temp/upload/'.$request->productId.'/'.$request->typeId.'/'.$randHash;
+
+            $this->createDir($dirPath, $disk);
+
+            $tempPath = $image->storeAs($dirPath, $originalName);
+            if (!$tempPath) {
+                throw new BadRequestException('Failed to store temp image');
+            }
+
+            chmod($disk->path($tempPath), 0777);
+
+            $processedFiles[] = [
+                'tempPath' => $tempPath,
+                'originalName' => $originalName,
+                'originalExtension' => $image->getClientOriginalExtension(),
+                'dimensions' => $image->dimensions(),
+                'size' => $image->getSize(),
+            ];
+        }
+
+        return $processedFiles;
+    }
+
+    /**
+     * Создает временную директорию с нужными правами
+     *
+     * @param string $path
+     * @param Filesystem $disk
+     * @return void
+     */
+    public function createDir(string $path, Filesystem $disk): void
+    {
+        if (!$disk->exists($path)) {
+            $disk->makeDirectory($path);
+        }
+
+        $this->setDirPermissions($path);
+    }
+
+    public function setDirPermissions(string $path, int $permissions = 0777): void
+    {
+        $pathParts = explode('/', $path);
+        $currentPath = '';
+        $disk = Storage::disk('local');
+
+        foreach ($pathParts as $part) {
+            $currentPath .= $part.'/';
+            $fullPath = $disk->path(rtrim($currentPath, '/'));
+
+            if (is_dir($fullPath)) {
+                chmod($fullPath, $permissions);
+            }
+        }
     }
 
     /**
@@ -88,7 +222,7 @@ class ImagesService
         // заменить число типа на константу
         $image = Images::query()
             ->where('product_id', $id)
-            ->where('type_id', 1)
+            ->where('type_id', ImageType::TYPE_ORIGINAL)
             ->notDeleted()
             ->first();
         if (!$image) {
@@ -101,33 +235,40 @@ class ImagesService
     /**
      * Обработка изображения заданием
      *
-     * @param string $uuid
-     * @param string $tempPath
+     * @param array<string, mixed> $data
      * @return void
      */
-    public function processImage(string $uuid, string $tempPath): void
+    public function processImage(array $data): void
     {
-        $image = Images::query()->findOrFail($uuid);
-        $product = $image->product;
-        $this->imageProcessorService->processImage();
+        // Генерация RequestDTO и вызов ImageProcessorService
+        $image = Images::query()
+            ->where('productId', $data['productId'])
+            ->where('typeId', $data['typeId'])
+            ->first();
+        if ($image) {
+            $this->throwImageExists();
+        }
+        $imageRequestDto = $this->buildImageRequestDto($data);
+        $imageResponseDto = $this->imageProcessorService->processImage($imageRequestDto);
+        dd($imageResponseDto);
+
+        // $this->imageProcessorService->processImage();
     }
 
     /**
      * Возвращает dto изображения
      *
-     * @param Images $image
-     * @return ImageDto
+     * @param array<string, mixed> $data
+     * @return ImageRequestDTO
      */
-    public function buildImageDto(Images $image): ImageDto
+    public function buildImageRequestDto(array $data): ImageRequestDTO
     {
-        return new ImageDto(
-            uuid: $image->id,
-            name: $image->name,
-            path: $image->path,
-            typeId: $image->typeId,
-            productId: $image->productId,
-            mimeType: $image->mimeType,
-            size: $image->size,
+        return new ImageRequestDTO(
+            name: $data['name'],
+            typeId: $data['typeId'],
+            productId: $data['productId'],
+            images: $data['images'],
+            operations: $data['operations']
         );
     }
 

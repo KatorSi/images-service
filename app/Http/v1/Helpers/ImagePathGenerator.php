@@ -2,6 +2,7 @@
 
 namespace App\Http\v1\Helpers;
 
+use App\Http\v1\Enums\ImageType;
 use App\Models\ProductsImages;
 
 class ImagePathGenerator
@@ -10,32 +11,42 @@ class ImagePathGenerator
      * Генерация путей для изображений
      *
      * @param string $uuid
-     * @param int $type
+     * @param ImageType $type
      * @param string $name
      * @param array $dimensions
      * @param string $ext
-     * @param int $imageNumber
      * @return string
      */
     public function generatePath(
         string $uuid,
-        int $type,
+        ImageType $type,
         string $name,
         array $dimensions,
-        string $ext,
-        int $imageNumber = 0
+        string $ext
     ): string {
-        // $typeNumber = 1; // TODO: достать, когда тип будет в виде класса или типо того (мб просто номер уже будет)
         $date = date('Ymd');
         $transName = $this->transliterateToLatin($name);
-        $width = $dimensions['width'] ?? 0;
-        $height = $dimensions['height'] ?? 0;
+        $width = $dimensions[0] ?? 0;
+        $height = $dimensions[1] ?? 0;
+        $imageNumber = $this->getNextImageNumber($uuid, $type, $name);
 
         $filename = $imageNumber === 0
             ? "{$transName}.{$ext}"
             : "{$transName}_{$imageNumber}.{$ext}";
 
-        return "/{$uuid}/{$type}/{$date}/{$width}x{$height}/{$filename}";
+        return "/{$uuid}/{$type->code()}/{$date}/{$width}x{$height}/{$filename}";
+    }
+
+    /**
+     * Возвращает частичный путь для проверки существования изображения
+     *
+     * @param string $uuid
+     * @param string $type
+     * @return string
+     */
+    public function getPartialPath(string $uuid, string $type): string
+    {
+        return "/{$uuid}/{$type}/}";
     }
 
     /**
@@ -84,23 +95,22 @@ class ImagePathGenerator
      * Получение следующего номера изображения для сохранения в существующей директории
      *
      * @param string $uuid
-     * @param int $type
+     * @param ImageType $type
      * @param string $name
      * @return int
      */
-    public function getNextImageNumber(string $uuid, int $type, string $name): int
+    public function getNextImageNumber(string $uuid, ImageType $type, string $name): int
     {
-        // $typeNumber = 1; // TODO: достать из класса или передать фактический номер
         $date = date('Ymd');
         $transName = $this->transliterateToLatin($name);
 
-        $existingImages = ProductsImages::query()->where('product_id', $uuid)
-            ->where('typeId', $type)
-            ->whereDate('createdAt', time())
+        $existingImages = ProductsImages::query()->where('productId', $uuid)
+            ->where('typeId', $type->code())
+            ->where('createdAt', time())
             ->get();
 
         $maxNumber = 0;
-        $pattern = "/{$uuid}/{$type}/{$date}/";
+        $pattern = "/{$uuid}/{$type->code()}/{$date}/";
 
         foreach ($existingImages as $image) {
             foreach ($image->paths as $path) {
@@ -108,11 +118,12 @@ class ImagePathGenerator
                     // Берем номер из имени файла
                     if (preg_match("/{$transName}_(\d+)\./", $path, $matches)) {
                         $maxNumber = max($maxNumber, (int) $matches[1]);
+                        $maxNumber++;
                     }
                 }
             }
         }
 
-        return $maxNumber + 1;
+        return $maxNumber;
     }
 }

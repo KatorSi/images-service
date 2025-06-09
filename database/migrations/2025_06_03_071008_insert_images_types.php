@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 return new class() extends Migration
 {
     /** @var string */
-    private string $table = 'image_types';
+    private string $table = 'images_types';
 
     /**
      * Run the migrations.
@@ -22,18 +22,22 @@ return new class() extends Migration
             [
                 'id' => 1,
                 'name' => 'original',
+                'created_at' => time(),
             ],
             [
                 'id' => 2,
                 'name' => 'main',
+                'created_at' => time(),
             ],
             [
                 'id' => 3,
                 'name' => 'additional',
+                'created_at' => time(),
             ],
             [
                 'id' => 4,
                 'name' => 'opengraph',
+                'created_at' => time(),
             ],
         ]);
     }

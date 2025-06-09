@@ -4,6 +4,7 @@ namespace App\Http\v1\Controllers;
 
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImagesRequest;
+use App\Http\v1\Resources\Images\ImagesProcessJobResource;
 use App\Http\v1\Resources\Images\ImagesResource;
 use App\Http\v1\Responses\Response;
 use App\Http\v1\Services\ImagesService;
@@ -35,9 +36,9 @@ class ImagesController extends Controller
     public function create(CreateImagesRequest $request): Response
     {
         return new Response(
-            new ImagesResource($this->imagesService->create($request)),
+            new ImagesProcessJobResource($this->imagesService->create($request)),
             status: Response::HTTP_CREATED,
-            message: 'Изображение загружено'
+            message: 'Задача на загрузку изображений успешно создана'
         );
     }
 

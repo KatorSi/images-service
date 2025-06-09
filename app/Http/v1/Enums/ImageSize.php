@@ -22,4 +22,33 @@ enum ImageSize: string
 
         return [(int) $width, (int) $height];
     }
+
+    /**
+     * Возвращает необходимые размеры изображения в зависимости от типа
+     *
+     * @param ImageType $type
+     * @return array
+     */
+    public static function getDimensionsByType(ImageType $type): array
+    {
+        return match ($type) {
+            ImageType::TYPE_ORIGINAL => [],
+            ImageType::TYPE_MAIN, ImageType::TYPE_ADDITIONAL, ImageType::TYPE_OPENGRAPH => self::getAllDimensions(),
+        };
+    }
+
+    /**
+     * Возвращает массив всех размеров
+     *
+     * @return array<string, array<int, int>>
+     */
+    public static function getAllDimensions(): array
+    {
+        $dimensions = [];
+        foreach (self::cases() as $case) {
+            [$width, $height] = $case->getDimensions();
+            $dimensions[$case->name] = [$width, $height];
+        }
+        return $dimensions;
+    }
 }

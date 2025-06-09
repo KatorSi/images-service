@@ -7,6 +7,7 @@ use JsonSerializable;
 /**
  * DTO для изображений
  *
+ * @property array<int, ImageDto> $images
  * @property string $uuid
  * @property string $name
  * @property string $path
@@ -21,22 +22,18 @@ final class ImageResponseDTO implements JsonSerializable
     /**
      * Конструктор класса DTO
      *
+     * @param array $images
      * @param string $uuid
-     * @param string $name
-     * @param string $path
-     * @param int $typeId
-     * @param string $productId
-     * @param string $mimeType
-     * @param int $size
      */
     public function __construct(
         string $uuid,
-        string $name,
+        array $images,
+        /*string $name,
         string $path,
         int $typeId,
         string $productId,
         string $mimeType,
-        int $size,
+        int $size,*/
     ) {}
 
     /**
@@ -48,31 +45,13 @@ final class ImageResponseDTO implements JsonSerializable
     {
         return [
             'uuid' => $this->uuid,
-            'name' => $this->name,
+            'images' => $this->images,
+            /*'name' => $this->name,
             'path' => $this->path,
             'type_id' => $this->typeId,
             'product_id' => $this->productId,
             'mime_type' => $this->mimeType,
-            'size' => $this->size,
+            'size' => $this->size,*/
         ];
-    }
-
-    /**
-     * Создание объекта dto из данных массива
-     *
-     * @param array<string, int|string> $data
-     * @return self
-     */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            uuid: $data['uuid'],
-            name: $data['name'],
-            path: $data['path'],
-            typeId: $data['type_id'],
-            productId: $data['product_id'],
-            mimeType: $data['mime_type'],
-            size: $data['size']
-        );
     }
 }

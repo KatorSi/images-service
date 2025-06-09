@@ -9,14 +9,15 @@ use OpenApi\Attributes as OA;
  *
  * @property string $name
  * @property string $productId
- * @property string $path
+ * @property int $typeId
+ * @property array<int, mixed> $images
  */
 #[OA\Schema(
     title: 'CreateImagesRequest',
     required: [
         'name',
         'productId',
-        'path',
+        'typeId',
     ],
     xml: new OA\Xml(name: 'Create images request')
 )]
@@ -32,7 +33,9 @@ class CreateImagesRequest extends ImagesRequest
         return [
             'name' => 'required|string|max:100',
             'productId' => 'required|uuid',
-            'path' => 'required|string',
+            'typeId' => 'required|int',
+            'images' => 'required|array|min:1',
+            'images.*' => 'file|mimes:jpeg,jpg|max:5120',
         ];
     }
 }

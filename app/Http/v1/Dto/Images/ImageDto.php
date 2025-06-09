@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\v1\Dto;
+namespace App\Http\v1\Dto\Images;
 
 use JsonSerializable;
 

@@ -7,76 +7,64 @@ use JsonSerializable;
 /**
  * DTO для изображений
  *
- * @property string $uuid
  * @property string $name
- * @property string $path
  * @property int $typeId
  * @property string $productId
- * @property string $mimeType
- * @property int $size
- * @property array<int, int> $dimensions
+ * @property array<int, mixed> $images
  */
 final class ImageRequestDTO implements JsonSerializable
 {
+    public string $name;
+    public int $typeId;
+    public string $productId;
+    public array $operations;
+    public array $images;
+
     /**
      * Конструктор класса DTO
      *
-     * @param string $uuid
      * @param string $name
-     * @param string $path
      * @param int $typeId
      * @param string $productId
-     * @param string $mimeType
-     * @param int $size
-     * @param array<int, array<string, int>> $dimensions
+     * @param array<int, mixed> $images
+     * @param array $operations
      */
     public function __construct(
-        string $uuid,
         string $name,
-        string $path,
         int $typeId,
         string $productId,
-        string $mimeType,
-        int $size,
-        array $dimensions
-    ) {}
+        array $images,
+        array $operations
+    ) {
+        $this->name = $name;
+        $this->typeId = $typeId;
+        $this->productId = $productId;
+        $this->images = $images;
+        $this->operations = $operations;
+    }
 
     /**
      * Возвращает объект dto в виде массива
      *
-     * @return array<string, int|string>
+     * @return array<string, int|string|array<int, array<string, string>>>
      */
     public function jsonSerialize(): array
     {
         return [
-            'uuid' => $this->uuid,
             'name' => $this->name,
-            'path' => $this->path,
             'type_id' => $this->typeId,
             'product_id' => $this->productId,
-            'mime_type' => $this->mimeType,
-            'size' => $this->size,
-            'dimensions' => $this->dimensions,
+            'images' => $this->images,
         ];
     }
 
     /**
-     * Создание объекта dto из данных массива
+     * Синоним для jsonSerialize
      *
-     * @param array<string, int|string> $data
-     * @return self
+     * @return array<string, int|string>
      */
-    public static function fromArray(array $data): self
+    public function toArray(): array
     {
-        return new self(
-            uuid: $data['uuid'],
-            name: $data['name'],
-            path: $data['path'],
-            typeId: $data['type_id'],
-            productId: $data['product_id'],
-            mimeType: $data['mime_type'],
-            size: $data['size'],
-            dimensions: $data['dimensions']
-        );
+        return $this->jsonSerialize();
     }
 }

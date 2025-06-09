@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\v1\Controllers\ImagesController;
 use App\Http\v1\Controllers\ProductsController;
 use Illuminate\Support\Facades\Route;
 
@@ -9,6 +10,13 @@ Route::controller(ProductsController::class)->group(function () {
     Route::patch('products/{id}', 'update');
     Route::get('products/{id}', 'get');
     Route::delete('products/{id}', 'delete');
+});
+
+Route::controller(ImagesController::class)->group(function () {
+    Route::get('images/{id}', 'get');
+    Route::post('images', 'create');
+    Route::patch('images/{id}', 'update');
+    Route::delete('images/{id}', 'delete');
 });
 
 //Route::get('cards', [\App\Http\v1\Controllers\CardsApiController::class, 'cards'])->middleware('auth.restapi');

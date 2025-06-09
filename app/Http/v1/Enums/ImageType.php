@@ -4,23 +4,39 @@ namespace App\Http\v1\Enums;
 
 enum ImageType: string
 {
-    case ORIGINAL = 'original';
-    case MAIN = 'main';
-    case ADDITIONAL = 'additional';
-    case OPENGRAPH = 'opengraph';
+    case TYPE_ORIGINAL = 'original';
+    case TYPE_MAIN = 'main';
+    case TYPE_ADDITIONAL = 'additional';
+    case TYPE_OPENGRAPH = 'opengraph';
 
     /**
-     * Возвращает код типа изображения
+     * Возвращает тип по коду
      *
-     * @return string
+     * @param int $code
+     * @return self
      */
-    public function getTypeCode(): string
+    public static function getTypeByCode(int $code): self
+    {
+        return match ($code) {
+            1 => self::TYPE_ORIGINAL,
+            2 => self::TYPE_MAIN,
+            3 => self::TYPE_ADDITIONAL,
+            4 => self::TYPE_OPENGRAPH,
+        };
+    }
+
+    /**
+     * Возвращает код типа
+     *
+     * @return int
+     */
+    public function code(): int
     {
         return match ($this) {
-            self::ORIGINAL => 1,
-            self::MAIN => 2,
-            self::ADDITIONAL => 3,
-            self::OPENGRAPH => 4,
+            self::TYPE_ORIGINAL => 1,
+            self::TYPE_MAIN => 2,
+            self::TYPE_ADDITIONAL => 3,
+            self::TYPE_OPENGRAPH => 4,
         };
     }
 }
