@@ -19,6 +19,8 @@ uses(TestCase::class)->in(__DIR__);
 beforeEach(function () {
     $this->product = Products::factory()->make([
         'id' => fake()->uuid(),
+        'createdAt' => now()->getTimestamp(),
+        'updatedAt' => now()->getTimestamp(),
         'deletedAt' => null,
     ]);
 });

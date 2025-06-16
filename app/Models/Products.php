@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use OpenApi\Attributes as OA;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 /**
  * Модель товара
@@ -27,6 +28,9 @@ use OpenApi\Attributes as OA;
 )]
 class Products extends BaseModel
 {
+    /** @use HasFactory<\Database\Factories\ProductsFactory> */
+    use HasFactory;
+
     #[OA\Property(
         property: 'id',
         description: 'Идентификатор товара',
