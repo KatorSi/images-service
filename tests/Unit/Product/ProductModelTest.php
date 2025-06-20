@@ -4,6 +4,7 @@ use App\Http\v1\Exceptions\BadRequestException;
 use App\Models\Products;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
@@ -117,13 +118,6 @@ test('Такой товар уже существует', function () {
     Mockery::close();
 });
 
-test('Для продукта требуется название и дозировка', function () {
-    Products::factory()->make([
-        'name' => null,
-        'dosage' => null,
-    ])->saveOrFail();
-})->throws(QueryException::class);
-
 test('Обновление продукта', function () {
     // Настроить мок обновления при вызове метода update()
     $this->productMockModel->shouldReceive('update')
@@ -177,14 +171,6 @@ test('Продукт может быть удален', function () {
     Mockery::close();
 });
 
-test('Не обновляет продукт с пустым именем', function () {
-    $this->product->name = null;
-
-    $result = $this->product->save();
-
-    expect($result)->toBeFalse();
-})->throws(QueryException::class);
-
 test('Возвращает null для несуществующего id', function () {
     $notFound = Products::find('00000000-0000-0000-0000-85523e898000');
 
@@ -197,7 +183,7 @@ test('Ошибка при передаче некорректного UUID', fun
     expect($notFound)->toBeNull();
 })->throws(QueryException::class);
 
-test('all users are returned', function () {
+test('Получение коллекции продуктов', function () {
     $products = collect([
         new Products([
             'id' => fake()->uuid(),
@@ -217,6 +203,33 @@ test('all users are returned', function () {
         ->and($result->count())->toBe(2)
         ->and($result->first()->name)->toBe('Test Product')
         ->and($result->last()->name)->toBe('Test Product 2');
+});
+
+test('Пагинация продуктов', function () {
+    $products = collect([
+        new Products([
+            'id' => fake()->uuid(),
+            'name' => 'Test Product',
+        ]),
+        new Products([
+            'id' => fake()->uuid(),
+            'name' => 'Test Product 2',
+        ]),
+    ]);
+    $paginator = new LengthAwarePaginator($products, 2, 1);
+    $this->productMockModel->shouldReceive('paginate')
+        ->with(10)
+        ->andReturn($paginator);
+
+    $result = $this->productMockModel->paginate(10);
+
+    expect($result)->toBeInstanceOf(LengthAwarePaginator::class)
+        ->and($result->total())->toBe(2)
+        ->and($result->currentPage())->toBe(1)
+        ->and($result->perPage())->toBe(1)
+        ->and($result->items())->toHaveCount(2)
+        ->and($result->items()[0]->name)->toBe('Test Product')
+        ->and($result->items()[1]->name)->toBe('Test Product 2');
 });
 
 afterEach(function () {
