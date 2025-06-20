@@ -11,7 +11,7 @@ class ImagePathGenerator
      * Генерация путей для изображений
      *
      * @param string $uuid
-     * @param ImageType $type
+     * @param int $type
      * @param string $name
      * @param array $dimensions
      * @param string $ext
@@ -19,7 +19,7 @@ class ImagePathGenerator
      */
     public function generatePath(
         string $uuid,
-        ImageType $type,
+        int $type,
         string $name,
         array $dimensions,
         string $ext
@@ -34,7 +34,7 @@ class ImagePathGenerator
             ? "{$transName}.{$ext}"
             : "{$transName}_{$imageNumber}.{$ext}";
 
-        return "/{$uuid}/{$type->code()}/{$date}/{$width}x{$height}/{$filename}";
+        return "/{$uuid}/{$type}/{$date}/{$width}x{$height}/{$filename}";
     }
 
     /**
@@ -95,22 +95,22 @@ class ImagePathGenerator
      * Получение следующего номера изображения для сохранения в существующей директории
      *
      * @param string $uuid
-     * @param ImageType $type
+     * @param int $typeId
      * @param string $name
      * @return int
      */
-    public function getNextImageNumber(string $uuid, ImageType $type, string $name): int
+    public function getNextImageNumber(string $uuid, int $typeId, string $name): int
     {
         $date = date('Ymd');
         $transName = $this->transliterateToLatin($name);
 
         $existingImages = ProductsImages::query()->where('productId', $uuid)
-            ->where('typeId', $type->code())
+            ->where('typeId', $typeId)
             ->where('createdAt', time())
             ->get();
 
         $maxNumber = 0;
-        $pattern = "/{$uuid}/{$type->code()}/{$date}/";
+        $pattern = "/{$uuid}/{$typeId}/{$date}/";
 
         foreach ($existingImages as $image) {
             foreach ($image->paths as $path) {

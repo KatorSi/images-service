@@ -8,6 +8,7 @@ enum ImageOperations: string
     case RESIZE = 'resize';
     case OPTIMIZE = 'optimize';
     case WEBP = 'webp';
+    case PNG = 'png';
     case SAVE_CREATE = 'save_create';
     case SAVE_UPDATE = 'save_update';
 
@@ -20,8 +21,9 @@ enum ImageOperations: string
     {
         return [
             self::RESIZE,
-            self::OPTIMIZE,
             self::WEBP,
+            self::PNG,
+            self::OPTIMIZE,
         ];
     }
 }

@@ -2,77 +2,91 @@
 
 namespace App\Http\v1\Dto\Images;
 
-use JsonSerializable;
+use Intervention\Image\Interfaces\ImageInterface;
 
 /**
  * DTO для изображений
  *
- * @property string $uuid
  * @property string $name
  * @property string $path
  * @property int $typeId
  * @property string $productId
- * @property string $mimeType
+ * @property string $ext
  * @property int $size
- * @property array<int, int> $dimensions
+ * @property array<int, int> $dimension
  */
-final class ImageDto implements JsonSerializable
+final class ImageDto
 {
+    protected string $name;
+
+    protected string $path;
+
+    protected int $typeId;
+
+    protected int $productId;
+
+    protected string $ext;
+
+    protected int $size;
+
+    protected array $dimension;
+    public array $resized;
+    public array $optimized;
+    public array $converted;
+
     /**
      * Конструктор класса DTO
      *
-     * @param string $uuid
      * @param string $name
      * @param string $path
      * @param int $typeId
-     * @param string $productId
-     * @param string $mimeType
+     * @param int $productId
+     * @param string $ext
      * @param int $size
+     * @param array<int, int> $dimension
+     * @param array<int, ImageInterface> $resized
+     * @param array<int, ImageInterface> $optimized
+     * @param array<int, ImageInterface> $converted
      */
     public function __construct(
-        string $uuid,
         string $name,
         string $path,
         int $typeId,
-        string $productId,
-        string $mimeType,
+        int $productId,
+        string $ext,
         int $size,
-    ) {}
+        array $dimension,
+        array $resized = [],
+        array $optimized = [],
+        array $converted = []
+    ) {
+        $this->name = $name;
+        $this->path = $path;
+        $this->typeId = $typeId;
+        $this->productId = $productId;
+        $this->ext = $ext;
+        $this->size = $size;
+        $this->dimension = $dimension;
+        $this->resized = $resized;
+        $this->optimized = $optimized;
+        $this->converted = $converted;
+    }
 
     /**
      * Возвращает объект dto в виде массива
      *
      * @return array<string, int|string>
      */
-    public function jsonSerialize(): array
+    public function toArray(): array
     {
         return [
-            'uuid' => $this->uuid,
             'name' => $this->name,
             'path' => $this->path,
-            'type_id' => $this->typeId,
-            'product_id' => $this->productId,
-            'mime_type' => $this->mimeType,
+            'typeId' => $this->typeId,
+            'productId' => $this->productId,
+            'ext' => $this->ext,
             'size' => $this->size,
+            'dimension' => $this->dimension,
         ];
-    }
-
-    /**
-     * Создание объекта dto из данных массива
-     *
-     * @param array<string, int|string> $data
-     * @return self
-     */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            uuid: $data['uuid'],
-            name: $data['name'],
-            path: $data['path'],
-            typeId: $data['type_id'],
-            productId: $data['product_id'],
-            mimeType: $data['mime_type'],
-            size: $data['size']
-        );
     }
 }

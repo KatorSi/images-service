@@ -17,7 +17,8 @@ return new class() extends Migration
             $table->integer('type_id');
             $table->uuid('product_id');
             $table->string('path');
-            $table->string('mime_type');
+            $table->string('extension');
+            $table->string('dimension');
             $table->integer('size');
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at')->nullable();

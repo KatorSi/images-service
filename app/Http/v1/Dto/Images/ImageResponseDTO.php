@@ -2,8 +2,6 @@
 
 namespace App\Http\v1\Dto\Images;
 
-use JsonSerializable;
-
 /**
  * DTO для изображений
  *
@@ -17,41 +15,53 @@ use JsonSerializable;
  * @property int $size
  * @property array<int, int> $dimensions
  */
-final class ImageResponseDTO implements JsonSerializable
+final class ImageResponseDTO
 {
+    public string $uuid;
+    public string $productId;
+    public int $typeId;
+    public array $images;
+    public array $errors;
+
     /**
      * Конструктор класса DTO
      *
-     * @param array $images
      * @param string $uuid
+     * @param string $productId
+     * @param int $typeId
+     * @param array $images
      */
-    public function __construct(
-        string $uuid,
-        array $images,
-        /*string $name,
-        string $path,
-        int $typeId,
-        string $productId,
-        string $mimeType,
-        int $size,*/
-    ) {}
+    public function __construct(string $uuid, string $productId, int $typeId, array $images)
+    {
+        $this->uuid = $uuid;
+        $this->productId = $productId;
+        $this->typeId = $typeId;
+        $this->images = $images;
+    }
 
     /**
      * Возвращает объект dto в виде массива
      *
      * @return array<string, int|string>
      */
-    public function jsonSerialize(): array
+    public function toArray(): array
     {
         return [
             'uuid' => $this->uuid,
+            'productId' => $this->productId,
+            'typeId' => $this->typeId,
             'images' => $this->images,
-            /*'name' => $this->name,
-            'path' => $this->path,
-            'type_id' => $this->typeId,
-            'product_id' => $this->productId,
-            'mime_type' => $this->mimeType,
-            'size' => $this->size,*/
         ];
+    }
+
+    /**
+     * Добавляет ошибку в массив
+     *
+     * @param array<string, int|string> $error
+     * @return void
+     */
+    public function addError(array $error): void
+    {
+        $this->errors[] = $error;
     }
 }

@@ -18,7 +18,6 @@ class ImagesController extends Controller
     /**
      * Конструктор контроллера изображений
      *
-     * @param ImagesService $imagesService
      */
     public function __construct(ImagesService $imagesService)
     {

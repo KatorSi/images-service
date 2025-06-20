@@ -7,7 +7,6 @@ use OpenApi\Attributes as OA;
 /**
  * Запрос на создание(загрузку) нового изображения
  *
- * @property string $name
  * @property string $productId
  * @property int $typeId
  * @property array<int, mixed> $images
@@ -15,9 +14,9 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     title: 'CreateImagesRequest',
     required: [
-        'name',
         'productId',
         'typeId',
+        'images',
     ],
     xml: new OA\Xml(name: 'Create images request')
 )]
@@ -31,11 +30,10 @@ class CreateImagesRequest extends ImagesRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:100',
             'productId' => 'required|uuid',
             'typeId' => 'required|int',
             'images' => 'required|array|min:1',
-            'images.*' => 'file|mimes:jpeg,jpg|max:5120',
+            'images.*' => 'file|mimes:jpeg,jpg,png|max:5120',
         ];
     }
 }

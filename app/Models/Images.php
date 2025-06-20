@@ -12,7 +12,8 @@ use OpenApi\Attributes as OA;
  * @property string $name
  * @property string $productId
  * @property int $typeId
- * @property string $mimeType
+ * @property string $extension
+ * @property string $dimension
  * @property int $size
  * @property string $path
  * @property int $createdAt
@@ -45,9 +46,21 @@ class Images extends BaseModel
     )]
     #[OA\Property(
         property: 'path',
-        description: 'относительный путь до изображения',
+        description: 'Путь до изображения',
         type: 'string',
         example: 'path/to/image/folder',
+    )]
+    #[OA\Property(
+        property: 'extension',
+        description: 'Формат изображения',
+        type: 'string',
+        example: 'jpg',
+    )]
+    #[OA\Property(
+        property: 'dimension',
+        description: 'Разрешение изображения',
+        type: 'string',
+        example: '800x600',
     )]
     #[OA\Property(
         property: 'createdAt',
@@ -77,5 +90,15 @@ class Images extends BaseModel
     public function product(): BelongsTo
     {
         return $this->belongsTo(Products::class, 'productId', 'id');
+    }
+
+    /**
+     * Возвращает разрешение изображения в виде массива
+     *
+     * @return array<int, int>
+     */
+    public function getArrayDimension(): array
+    {
+        return explode('x', $this->dimension);
     }
 }
