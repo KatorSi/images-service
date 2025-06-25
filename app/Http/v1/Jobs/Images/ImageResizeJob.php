@@ -4,12 +4,13 @@ namespace App\Http\v1\Jobs\Images;
 
 use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Services\ImageProcessorService;
-use App\Models\ImageProcessChain;
+use App\Traits\TrackChainTrait;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 class ImageResizeJob implements ShouldQueue
@@ -17,9 +18,10 @@ class ImageResizeJob implements ShouldQueue
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
+    use TrackChainTrait;
 
-    /** @var ImageDto DTO изображения */
-    protected ImageDto $imageDto;
+    /** @var array<int, ImageDto> DTO изображения */
+    protected array $imagesDto;
 
     /** @var string Название очереди */
     public $queue = 'image_resize';
@@ -30,21 +32,26 @@ class ImageResizeJob implements ShouldQueue
     /** @var string Идентификатор задания */
     protected string $uuid;
 
-    /** @var string Идентификатор цепочки заданий */
-    protected string $chainUuid;
+    /** @var string|null Идентификатор цепочки заданий */
+    protected ?string $chainUuid;
+
+    /** @var string Идентификатор товара */
+    protected string $productId;
 
     /**
      * Конструктор задания
      *
-     * @param ImageDto $imageDto
+     * @param array<int, ImageDto> $imagesDto
      * @param string $uuid
-     * @param string $chainUuid
+     * @param string $productId
+     * @param string|null $chainUuid
      */
-    public function __construct(ImageDto $imageDto, string $uuid, string $chainUuid)
+    public function __construct(array $imagesDto, string $uuid, string $productId, ?string $chainUuid = null)
     {
-        $this->imageDto = $imageDto;
+        $this->imagesDto = $imagesDto;
         $this->uuid = $uuid;
         $this->chainUuid = $chainUuid;
+        $this->productId = $productId;
     }
 
     /**
@@ -52,26 +59,26 @@ class ImageResizeJob implements ShouldQueue
      *
      * @param ImageProcessorService $imageProcessorService
      * @return void
+     *
      * @throws Throwable
      */
     public function handle(ImageProcessorService $imageProcessorService): void
     {
         Log::info('Выполнение задания: '.$this->uuid);
-        Log::info('Процесс генерации разных разрешений картинки: '.$this->imageDto->productId);
-        $imageDto = $imageProcessorService->performResize($this->imageDto);
-
-        foreach ($imageDto->resized as $dimension => $image) {
+        $this->updateChainStep('resize', $this->toArray());
+        $processedDto = [];
+        Log::info('Процесс генерации разных разрешений');
+        foreach ($this->imagesDto as $imageDto) {
+            $resizedDto = $imageProcessorService->performResize($imageDto);
             Log::info('Сохранение изображений после изменения размеров');
-            $resizedImageData = [...$imageDto->toArray(), 'dimension' => $dimension];
-            $imageProcessorService->saveImage()
-            $imageProcessorService->saveImageToDatabase($resizedImageData);
-            // создаем новые задания для изображений
-
+            foreach ($resizedDto->resized as $dimension => $image) {
+                $resizedImageData = [...$resizedDto->toArray(), 'dimension' => explode('x', $dimension)];
+                $imageDto->resized[$dimension] = $imageProcessorService->saveImage($resizedImageData, $image);
+            }
+            $processedDto[] = $imageDto;
         }
-
-        Log::info('Обновление цепочки заданий: '.$this->chainUuid);
-        $chain = ImageProcessChain::query()->findOrFail($this->chainUuid);
-        $chain->updateStep('resize', $this->toArray());
+        // сохранять в resized (и converted) dto'хи для разовой оптимизации
+        ImageConvertToWebpJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
     }
 
     /**
@@ -83,9 +90,23 @@ class ImageResizeJob implements ShouldQueue
     {
         return [
             'uuid' => $this->uuid,
-            'product_id' => $this->imageDto->productId,
+            'product_id' => $this->productId,
             'chain_id' => $this->chainUuid,
             'queue' => $this->queue,
         ];
+    }
+
+    /**
+     * Обработка ошибочного завершения задания
+     *
+     * @param Throwable $exception
+     * @return void
+     *
+     * @throws Throwable
+     */
+    public function failed(Throwable $exception): void
+    {
+        $this->markChainFailed('resize', $exception->getMessage());
+        // мб нужна компенсация процесса
     }
 }

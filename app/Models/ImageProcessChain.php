@@ -67,14 +67,17 @@ class ImageProcessChain extends BaseModel
     /**
      * Помечает цепочку как проваленную
      *
+     * @param string $failedStep
+     * @param string $error
      * @return void
      * @throws Throwable
      */
-    public function setFailed(): void
+    public function setFailed(string $failedStep, string $error): void
     {
         $this->updateOrFail([
             'status' => 'failed',
-            'currentStep' => 'failed',
+            'currentStep' => $failedStep,
+            'error' => $error,
         ]);
     }
 }

@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Imagick\Driver;
 use Intervention\Image\ImageManager;
-use Intervention\Image\Interfaces\EncodedImageInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 
 class ImageProcessorService
@@ -95,8 +94,8 @@ class ImageProcessorService
             // dd($image->getRealPath());
             $imageDTO = $this->getImageDTO($dbImage);
             $imageResponseDto->images[] = $imageDTO;
-            ImageResizeJob::dispatch($imageDTO, Str::uuid(), $chainUuid);
         }
+        ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chainUuid);
 
         return $imageResponseDto;
     }
@@ -144,23 +143,6 @@ class ImageProcessorService
     }
 
     /**
-     * Конвертация изображения в ImageInterface
-     *
-     * @param array<int, UploadedFile> $images
-     * @return array<int, ImageInterface>
-     */
-    protected function convertToEncodedImageInterface(array $images): array
-    {
-        $processedFiles = [];
-        // $manager = new ImageManager(new Driver());
-        foreach ($images as $image) { // $image можно (нужно?) сделать DTO'хой
-            $processedFiles[] = $this->manager->read($image['tempPath']); // Image::read($disk->path($image['tempPath']));
-        }
-
-        return $processedFiles;
-    }
-
-    /**
      * Создание изображений под разные размеры
      *
      * @param ImageDto $image
@@ -181,80 +163,80 @@ class ImageProcessorService
     /**
      * Оптимизация изображений нужным кодировщиком
      *
-     * @param array<int, ImageInterface> $images
+     * @param ImageDto $image
      * @param int $quality
-     * @return array<int, EncodedImageInterface>
+     * @return ImageDto
      */
-    protected function performOptimization(array $images, int $quality = 85): array
+    public function performOptimization(ImageDto $image, int $quality = 85): ImageDto
     {
         // в дальнейшем можно добавить дополнительные фильтры для оптимизации
-        foreach ($images as $index => $image) {
-            $extension = $image->origin()->fileExtension();
-            $images[$index] = $this->manager->read($image->origin()->filePath());
-            $images[$index] = match ($extension) {
-                'png' => $images[$index]->toPng(compression: 9),
-                'webp' => $images[$index]->toWebp(quality: $quality),
-                default => $images[$index]->toJpeg(quality: $quality, progressive: true),
-            };
-            unset($image);
-        }
-
-        return $images;
+        $sourceImage = $this->manager->read($image->path);
+        $image->optimized[] = match ($image->ext) {
+            'png' => $sourceImage->toPng(compression: 9),
+            'webp' => $sourceImage->toWebp(quality: $quality),
+            default => $sourceImage->toJpeg(quality: $quality, progressive: true),
+        };
+        return $image;
     }
 
-    public function saveImage(ImageDto $imageDto, ImageInterface $image): ImageDto|false
+    /**
+     * Сохранение изображений в базу и файловую систему
+     *
+     * @param array $imagesData
+     * @param ImageInterface $image
+     * @return array<int, ImageDto>|false
+     */
+    public function saveImage(array $imagesData, ImageInterface $image): array|false
     {
-        $dimension = [$image->width(), $image->height()];
-        $savePath = $this->imagePathGenerator->generatePath(
-            $imageDto->productId,
-            $imageDto->typeId,
-            $imageDto->name,
-            $dimension,
-            $imageDto->ext
-        );
-        $name = pathinfo($savePath, PATHINFO_FILENAME);
-        if (!$this->saveImageToFilesystem($this->getImageString($image), $savePath)) {
-            return false;
+        $imagesDto = [];
+        foreach ($imagesData as $imageData) {
+            $savePath = $this->imagePathGenerator->generatePath(
+                $imageData['productId'],
+                $imageData['typeId'],
+                $imageData['name'],
+                $imageData['dimension'],
+                $imageData['ext']
+            );
+            $name = pathinfo($savePath, PATHINFO_FILENAME);
+            if (!$this->saveImageToFilesystem($this->getImageString($image), $savePath)) {
+                return false;
+            }
+            $imageData['path'] = $savePath;
+            $imageData['name'] = $name;
+            $imageModel = $this->saveImageToDatabase($imageData);
+            $imagesDto = $this->getImageDTO($imageModel);
         }
-        $imageDto->path = $savePath;
-        $imageDto->name = $name;
-        $imageDto->dimension = $dimension;
-        $imageModel = $this->saveImageToDatabase(...$imageDto->toArray());
-        return $this->getImageDTO($imageModel);
+        return $imagesDto;
     }
 
     /**
      * Конвертация изображений в webp-формат
      *
-     * @param array<int, ImageInterface> $images
-     * @return array<int, EncodedImageInterface>
+     * @param ImageDto $image
+     * @return ImageDto
      */
-    public function convertToWebp(array $images): array
+    public function convertToWebp(ImageDto $image): ImageDto
     {
-        foreach ($images as $index => $image) {
-            $images[$index] = $this->manager->read($image->origin()->filePath());
-            $images[$index] = $images[$index]->toWebp();
-            unset($image);
-        }
-
-        return $images;
+        $sourceImage = $this->manager->read($image->path);
+        $convertedImage = clone $sourceImage;
+        $convertedImage->toWebp();
+        $image->converted['webp'] = $convertedImage;
+        return $image;
     }
 
     /**
      * Конвертация изображений в png-формат
      *
-     * @param array<int, ImageInterface> $images
-     * @return array<int, EncodedImageInterface>
+     * @param ImageDto $image
+     * @return ImageDto
      */
-    public function convertToPng(array $images): array
+    public function convertToPng(ImageDto $image): ImageDto
     {
-        foreach ($images as $index => $image) {
-            $images[$index] = $this->manager->read($image->origin()->filePath());
-            $images[$index] = $images[$index]->toPng();
-            unset($image);
-        }
-
-        return $images;
+        $sourceImage = $this->manager->read($image->path);
+        $convertedImage = clone $sourceImage;
+        $convertedImage->toWebp();
+        $image->converted['webp'] = $convertedImage;
+        return $image;
     }
 
     /**
