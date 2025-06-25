@@ -24,7 +24,7 @@ class ImageResizeJob implements ShouldQueue
     protected array $imagesDto;
 
     /** @var string Название очереди */
-    public $queue = 'image_resize';
+    public string $queueName = 'image_resize';
 
     /** @var int Количество попыток */
     protected int $tries = 3;
@@ -69,15 +69,34 @@ class ImageResizeJob implements ShouldQueue
         $processedDto = [];
         Log::info('Процесс генерации разных разрешений');
         foreach ($this->imagesDto as $imageDto) {
-            $resizedDto = $imageProcessorService->performResize($imageDto);
+            $imageDto = $imageProcessorService->performResize($imageDto);
             Log::info('Сохранение изображений после изменения размеров');
-            foreach ($resizedDto->resized as $dimension => $image) {
-                $resizedImageData = [...$resizedDto->toArray(), 'dimension' => explode('x', $dimension)];
-                $imageDto->resized[$dimension] = $imageProcessorService->saveImage($resizedImageData, $image);
+            foreach ($imageDto->resized as $dimension => $image) {
+                $resizedImagePath = $imageProcessorService->generateImagePath(
+                    $imageDto->productId,
+                    $imageDto->typeId,
+                    $imageDto->name,
+                    explode('x', $dimension),
+                    $imageDto->ext
+                );
+                $isSave = $imageProcessorService->saveImageToFilesystem(
+                    $imageProcessorService->getImageString($image),
+                    $resizedImagePath
+                );
+                if (!$isSave) {
+                    $imageDto->resized[$dimension] = new ImageDto(
+                        name: $imageDto->name,
+                        path: $resizedImagePath,
+                        typeId: $imageDto->typeId,
+                        productId: $imageDto->productId,
+                        ext: $imageDto->ext,
+                        size: filesize($resizedImagePath),
+                        dimension: explode('x', $dimension),
+                    );
+                }
             }
             $processedDto[] = $imageDto;
         }
-        // сохранять в resized (и converted) dto'хи для разовой оптимизации
         ImageConvertToWebpJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
     }
 
@@ -92,7 +111,7 @@ class ImageResizeJob implements ShouldQueue
             'uuid' => $this->uuid,
             'product_id' => $this->productId,
             'chain_id' => $this->chainUuid,
-            'queue' => $this->queue,
+            'queueName' => $this->queueName,
         ];
     }
 
@@ -106,7 +125,7 @@ class ImageResizeJob implements ShouldQueue
      */
     public function failed(Throwable $exception): void
     {
-        $this->markChainFailed('resize', $exception->getMessage());
+        $this->markChainFailed('resize', $exception->getMessage().'\n'.$exception->getTraceAsString());
         // мб нужна компенсация процесса
     }
 }

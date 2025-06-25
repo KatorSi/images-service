@@ -2,8 +2,8 @@
 
 namespace App\Http\v1\Helpers;
 
-use App\Http\v1\Enums\ImageType;
 use App\Models\ProductsImages;
+use Illuminate\Support\Facades\Storage;
 
 class ImagePathGenerator
 {
@@ -15,6 +15,7 @@ class ImagePathGenerator
      * @param string $name
      * @param array $dimensions
      * @param string $ext
+     * @param bool $next
      * @return string
      */
     public function generatePath(
@@ -22,13 +23,14 @@ class ImagePathGenerator
         int $type,
         string $name,
         array $dimensions,
-        string $ext
+        string $ext,
+        bool $next = false
     ): string {
         $date = date('Ymd');
         $transName = $this->transliterateToLatin($name);
         $width = $dimensions[0] ?? 0;
         $height = $dimensions[1] ?? 0;
-        $imageNumber = $this->getNextImageNumber($uuid, $type, $name);
+        $imageNumber = $next ? $this->getNextImageNumber($uuid, $type) : 0;
 
         $filename = $imageNumber === 0
             ? "{$transName}.{$ext}"
@@ -96,34 +98,25 @@ class ImagePathGenerator
      *
      * @param string $uuid
      * @param int $typeId
-     * @param string $name
      * @return int
      */
-    public function getNextImageNumber(string $uuid, int $typeId, string $name): int
+    public function getNextImageNumber(string $uuid, int $typeId): int
     {
-        $date = date('Ymd');
-        $transName = $this->transliterateToLatin($name);
-
         $existingImages = ProductsImages::query()->where('productId', $uuid)
             ->where('typeId', $typeId)
-            ->where('createdAt', time())
-            ->get();
+            ->count();
 
-        $maxNumber = 0;
-        $pattern = "/{$uuid}/{$typeId}/{$date}/";
+        return ++$existingImages;
+    }
 
-        foreach ($existingImages as $image) {
-            foreach ($image->paths as $path) {
-                if (str_starts_with($path, $pattern)) {
-                    // Берем номер из имени файла
-                    if (preg_match("/{$transName}_(\d+)\./", $path, $matches)) {
-                        $maxNumber = max($maxNumber, (int) $matches[1]);
-                        $maxNumber++;
-                    }
-                }
-            }
-        }
-
-        return $maxNumber;
+    /**
+     * Возвращает полный путь к файлу
+     *
+     * @param string $path
+     * @return string
+     */
+    public function getFullPath(string $path): string
+    {
+        return Storage::disk('public')->path($path);
     }
 }

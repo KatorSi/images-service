@@ -12,7 +12,7 @@ return new class() extends Migration
      */
     public function up(): void
     {
-        Schema::create('image_process_chain', function (Blueprint $table) {
+        Schema::create('images_process_chain', function (Blueprint $table) {
             $table->comment('Таблица данных о цепочке заданий на обработку изображения');
             $table->uuid('id')->primary()->comment('Идентификатор цепочки');
             $table->string('current_step')->comment('Текущие задание');

@@ -17,19 +17,19 @@ use Intervention\Image\Interfaces\ImageInterface;
  */
 final class ImageDto
 {
-    protected string $name;
+    public string $name;
 
-    protected string $path;
+    public string $path;
 
-    protected int $typeId;
+    public int $typeId;
 
-    protected int $productId;
+    public string $productId;
 
-    protected string $ext;
+    public string $ext;
 
-    protected int $size;
+    public int $size;
 
-    protected array $dimension;
+    public array $dimension;
     public array $resized;
     public array $optimized;
     public array $converted;
@@ -40,19 +40,19 @@ final class ImageDto
      * @param string $name
      * @param string $path
      * @param int $typeId
-     * @param int $productId
+     * @param string $productId
      * @param string $ext
      * @param int $size
      * @param array<int, int> $dimension
-     * @param array<int, ImageInterface> $resized
-     * @param array<int, ImageInterface> $optimized
-     * @param array<int, ImageInterface> $converted
+     * @param array<int, ImageInterface|ImageDto> $resized
+     * @param array<int, ImageInterface|ImageDto> $optimized
+     * @param array<int, ImageInterface|ImageDto> $converted
      */
     public function __construct(
         string $name,
         string $path,
         int $typeId,
-        int $productId,
+        string $productId,
         string $ext,
         int $size,
         array $dimension,

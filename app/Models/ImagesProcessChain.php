@@ -16,13 +16,22 @@ use Throwable;
  * @property int $createdAt
  * @property int $updatedAt
  */
-class ImageProcessChain extends BaseModel
+class ImagesProcessChain extends BaseModel
 {
     /** Таблица в БД */
-    protected $table = 'images';
+    protected $table = 'images_process_chain';
 
     /** @var array<int, string> */
     public $guarded = [];
+
+    /**
+     * Массив полей с приведением типов
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'step_data' => 'json',
+    ];
 
     /**
      * Связь с обрабатываемым изображением
@@ -39,13 +48,14 @@ class ImageProcessChain extends BaseModel
      *
      * @throws Throwable
      */
-    public function updateStep(string $stepName, array $data): void
+    public function updateStep(string $stepName, array $data, string $status = 'processing'): void
     {
         $stepData = $this->stepData ?? [];
         $stepData[$stepName] = $data;
         $this->updateOrFail([
             'stepData' => $stepData,
-            'stepName' => $stepName,
+            'currentStep' => $stepName,
+            'status' => $status,
         ]);
     }
 

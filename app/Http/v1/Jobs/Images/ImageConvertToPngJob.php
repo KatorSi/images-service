@@ -24,7 +24,7 @@ class ImageConvertToPngJob implements ShouldQueue
     protected array $imagesDto;
 
     /** @var string Название очереди */
-    public $queue = 'image_convert_to_webp';
+    public string $queueName = 'image_convert_to_webp';
 
     /** @var int Количество попыток */
     protected int $tries = 3;

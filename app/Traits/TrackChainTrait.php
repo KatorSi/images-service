@@ -2,7 +2,7 @@
 
 namespace App\Traits;
 
-use App\Models\ImageProcessChain;
+use App\Models\ImagesProcessChain;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -13,21 +13,21 @@ use Throwable;
  */
 trait TrackChainTrait
 {
-    private ?ImageProcessChain $imageProcessChain = null;
+    private ?ImagesProcessChain $imageProcessChain = null;
 
     /**
      * Возвращает инстанс цепочки заданий
      *
-     * @return ImageProcessChain|null
+     * @return ImagesProcessChain|null
      */
-    public function getChainInstance(): ?ImageProcessChain
+    public function getChainInstance(): ?ImagesProcessChain
     {
         if (!$this->checkChainUuid()) {
             return null;
         }
 
         if ($this->imageProcessChain === null) {
-            $this->imageProcessChain = ImageProcessChain::query()->findOrFail($this->chainUuid);
+            $this->imageProcessChain = ImagesProcessChain::query()->findOrFail($this->chainUuid);
         }
         return $this->imageProcessChain;
     }
@@ -69,7 +69,7 @@ trait TrackChainTrait
     {
         if ($this->chainUuid) {
             Log::info('Цепочка успешно завершена: '.$this->chainUuid);
-            $chain = ImageProcessChain::query()->findOrFail($this->chainUuid);
+            $chain = ImagesProcessChain::query()->findOrFail($this->chainUuid);
             $chain->setCompleted();
         }
     }
@@ -86,7 +86,7 @@ trait TrackChainTrait
     {
         if ($this->chainUuid) {
             Log::info('Цепочка завершена с ошибкой: '.$this->chainUuid);
-            $chain = ImageProcessChain::query()->findOrFail($this->chainUuid);
+            $chain = ImagesProcessChain::query()->findOrFail($this->chainUuid);
             $chain->setFailed($failedStep, $error);
         }
     }

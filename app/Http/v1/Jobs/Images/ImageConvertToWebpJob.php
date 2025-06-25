@@ -24,7 +24,7 @@ class ImageConvertToWebpJob implements ShouldQueue
     protected array $imagesDto;
 
     /** @var string Название очереди */
-    public $queue = 'image_convert_to_webp';
+    public string $queueName = 'image_convert_to_webp';
 
     /** @var int Количество попыток */
     protected int $tries = 3;
@@ -68,18 +68,42 @@ class ImageConvertToWebpJob implements ShouldQueue
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('convertToWebp', $this->toArray());
         Log::info('Процесс генерации изображений в формат webp');
-
         foreach ($this->imagesDto as $imageDto) {
-            $convertedImageDto = $imageProcessorService->convertToWebp($imageDto);
-            foreach ($convertedImageDto->converted as $image) {
-                Log::info('Сохранение изображений после изменения формата');
-                $convertedImageData = [...$convertedImageDto->toArray()];
+            $imagesToConvert = $imageDto->resized ?: [$imageDto];
+            foreach ($imagesToConvert as $image) {
+                $convertedDto = $imageProcessorService->convertToWebp($imageDto);
+                Log::info('Сохранение изображения после изменения формата');
+                $resizedImagePath = $imageProcessorService->generateImagePath(
+                    $image->productId,
+                    $image->typeId,
+                    $image->name,
+                    $image->dimension,
+                    'webp'
+                );
+                $imageDto->converted['webp'][] = $imageProcessorService->saveImageToFilesystem(
+                    $imageProcessorService->getImageString($convertedDto->converted['webp']),
+                    $resizedImagePath
+                );
+            }
 
-                $imageDto->converted['webp'][] = $imageProcessorService->saveImage($convertedImageData, $image);
+
+            $resizedDto = $imageProcessorService->convertToWebp($imageDto);
+            Log::info('Сохранение изображений после изменения формата');
+            foreach ($resizedDto->converted as $image) {
+                $resizedImagePath = $imageProcessorService->generateImagePath(
+                    $resizedDto->productId,
+                    $resizedDto->typeId,
+                    $resizedDto->name,
+                    $resizedDto->dimension,
+                    $resizedDto->ext
+                );
+                $imageDto->converted['webp'][] = $imageProcessorService->saveImageToFilesystem(
+                    $imageProcessorService->getImageString($image),
+                    $resizedImagePath
+                );
             }
             $processedDto[] = $imageDto;
         }
-
         ImageConvertToPngJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
     }
 
@@ -94,7 +118,21 @@ class ImageConvertToWebpJob implements ShouldQueue
             'uuid' => $this->uuid,
             'product_id' => $this->productId,
             'chain_id' => $this->chainUuid,
-            'queue' => $this->queue,
+            'queueName' => $this->queueName,
         ];
+    }
+
+    /**
+     * Обработка ошибочного завершения задания
+     *
+     * @param Throwable $exception
+     * @return void
+     *
+     * @throws Throwable
+     */
+    public function failed(Throwable $exception): void
+    {
+        $this->markChainFailed('convertToWebp', $exception->getMessage().'\n'.$exception->getTraceAsString());
+        // мб нужна компенсация процесса
     }
 }

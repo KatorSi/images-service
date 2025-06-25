@@ -23,7 +23,7 @@ class ImageOptimizationJob implements ShouldQueue
     protected array $imagesDto;
 
     /** @var string Название очереди */
-    public $queue = 'image_optimization';
+    public string $queueName = 'image_optimization';
 
     /** @var int Количество попыток */
     protected int $tries = 3;
