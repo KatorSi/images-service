@@ -242,7 +242,7 @@ class ImageProcessorService
     {
         $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
         $convertedImage = clone $sourceImage;
-        $image->converted['webp'] = $convertedImage->toWebp();
+        $image->converted['webp'] = $this->manager->read($convertedImage->toWebp());
 
         return $image;
     }
@@ -257,7 +257,7 @@ class ImageProcessorService
     {
         $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
         $convertedImage = clone $sourceImage;
-        $image->converted['png'] = $convertedImage->toWebp();
+        $image->converted['png'] = $this->manager->read($convertedImage->toPng());
 
         return $image;
     }
@@ -281,6 +281,17 @@ class ImageProcessorService
             $dimension,
             $ext
         );
+    }
+
+    /**
+     * Получает размер файла по относительному пути
+     *
+     * @param string $path
+     * @return int
+     */
+    public function getFilesize(string $path): int
+    {
+        return $this->disk->size($path);
     }
 
     /*protected function saveImage(ImageInterface $image, string $name, string $productId, int $typeId, string $ext): ImageDto

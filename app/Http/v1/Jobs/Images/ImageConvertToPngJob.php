@@ -24,7 +24,7 @@ class ImageConvertToPngJob implements ShouldQueue
     protected array $imagesDto;
 
     /** @var string Название очереди */
-    public string $queueName = 'image_convert_to_webp';
+    public string $queueName = 'image_convert_to_png';
 
     /** @var int Количество попыток */
     protected int $tries = 3;
@@ -68,20 +68,43 @@ class ImageConvertToPngJob implements ShouldQueue
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('convertToPng', $this->toArray());
         Log::info('Процесс генерации изображений в формат png');
-
         foreach ($this->imagesDto as $imageDto) {
-            $convertedImageDto = $imageProcessorService->convertToPng($imageDto);
-            foreach ($convertedImageDto->converted as $image) {
-                Log::info('Сохранение изображений после изменения формата');
-                $convertedImageData = [...$convertedImageDto->toArray()];
+            $imagesToConvert = $imageDto->resized ?: [$imageDto];
+            foreach ($imagesToConvert as $image) {
+                $convertedDto = $imageProcessorService->convertToPng($imageDto);
+                Log::info('Сохранение изображения после изменения формата');
+                $convertedImagePath = $imageProcessorService->generateImagePath(
+                    $image->productId,
+                    $image->typeId,
+                    $image->name,
+                    $image->dimension,
+                    'png'
+                );
 
-                $imageDto->converted['png'][] = $imageProcessorService->saveImage($convertedImageData, $image);
+                $isSave = $imageProcessorService->saveImageToFilesystem(
+                    $imageProcessorService->getImageString($convertedDto->converted['png']),
+                    $convertedImagePath
+                );
+
+                if ($isSave) {
+                    $imageDto->converted['png'] = [];
+                    $imageDto->converted['png'][] = new ImageDto(
+                        name: $imageDto->name,
+                        path: $convertedImagePath,
+                        typeId: $imageDto->typeId,
+                        productId: $imageDto->productId,
+                        ext: $imageDto->ext,
+                        size: $imageProcessorService->getFilesize($convertedImagePath),
+                        dimension: $imageDto->dimension,
+                    );
+                }
             }
+
             $processedDto[] = $imageDto;
         }
-        // тут нужно собрать все вместе, чтобы разом оптимизировать
-        // можно передавать все сразу, сохраняя в resized, converted и т.д
-        ImageOptimizationJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
+        if ($this->chainUuid) {
+            ImageOptimizationJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
+        }
     }
 
     /**

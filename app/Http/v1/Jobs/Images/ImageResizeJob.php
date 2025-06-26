@@ -83,21 +83,24 @@ class ImageResizeJob implements ShouldQueue
                     $imageProcessorService->getImageString($image),
                     $resizedImagePath
                 );
-                if (!$isSave) {
+                if ($isSave) {
                     $imageDto->resized[$dimension] = new ImageDto(
                         name: $imageDto->name,
                         path: $resizedImagePath,
                         typeId: $imageDto->typeId,
                         productId: $imageDto->productId,
                         ext: $imageDto->ext,
-                        size: filesize($resizedImagePath),
+                        size: $imageProcessorService->getFilesize($resizedImagePath),
                         dimension: explode('x', $dimension),
                     );
                 }
             }
             $processedDto[] = $imageDto;
         }
-        ImageConvertToWebpJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
+
+        if ($this->chainUuid) {
+            ImageConvertToWebpJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
+        }
     }
 
     /**

@@ -73,38 +73,39 @@ class ImageConvertToWebpJob implements ShouldQueue
             foreach ($imagesToConvert as $image) {
                 $convertedDto = $imageProcessorService->convertToWebp($imageDto);
                 Log::info('Сохранение изображения после изменения формата');
-                $resizedImagePath = $imageProcessorService->generateImagePath(
+                $convertedImagePath = $imageProcessorService->generateImagePath(
                     $image->productId,
                     $image->typeId,
                     $image->name,
                     $image->dimension,
                     'webp'
                 );
-                $imageDto->converted['webp'][] = $imageProcessorService->saveImageToFilesystem(
+
+                $isSave = $imageProcessorService->saveImageToFilesystem(
                     $imageProcessorService->getImageString($convertedDto->converted['webp']),
-                    $resizedImagePath
+                    $convertedImagePath
                 );
+
+                if ($isSave) {
+                    $imageDto->converted['webp'] = [];
+                    $imageDto->converted['webp'][] = new ImageDto(
+                        name: $imageDto->name,
+                        path: $convertedImagePath,
+                        typeId: $imageDto->typeId,
+                        productId: $imageDto->productId,
+                        ext: $imageDto->ext,
+                        size: $imageProcessorService->getFilesize($convertedImagePath),
+                        dimension: $imageDto->dimension,
+                    );
+                }
             }
 
-
-            $resizedDto = $imageProcessorService->convertToWebp($imageDto);
-            Log::info('Сохранение изображений после изменения формата');
-            foreach ($resizedDto->converted as $image) {
-                $resizedImagePath = $imageProcessorService->generateImagePath(
-                    $resizedDto->productId,
-                    $resizedDto->typeId,
-                    $resizedDto->name,
-                    $resizedDto->dimension,
-                    $resizedDto->ext
-                );
-                $imageDto->converted['webp'][] = $imageProcessorService->saveImageToFilesystem(
-                    $imageProcessorService->getImageString($image),
-                    $resizedImagePath
-                );
-            }
             $processedDto[] = $imageDto;
         }
-        ImageConvertToPngJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
+
+        if ($this->chainUuid) {
+            ImageConvertToPngJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
+        }
     }
 
     /**
