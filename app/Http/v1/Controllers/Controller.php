@@ -33,13 +33,15 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\SecurityScheme(
     securityScheme: 'bearerAuth',
-    type: "http",
-    name: "Authorization",
-    in: "header",
-    scheme: "bearer"
+    type: 'http',
+    name: 'Authorization',
+    in: 'header',
+    scheme: 'bearer'
 )]
 class Controller extends BaseController
 {
     use AuthorizesRequests;
     use ValidatesRequests;
+
+    public const string MESSAGE_NOT_FOUND = 'Ресурс не найден';
 }

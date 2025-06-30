@@ -18,6 +18,9 @@ class ProductsController extends Controller
     /** @var ProductsService */
     private ProductsService $productService;
 
+    /** @var string */
+    public const string MESSAGE_NOT_FOUND = 'Товар не найден';
+
     /**
      * Конструктор контроллера продуктов
      *
@@ -47,7 +50,7 @@ class ProductsController extends Controller
         responses: [
             new OA\Response(
                 response: Response::HTTP_OK,
-                description: 'OK. Список продуктов',
+                description: 'Список продуктов',
                 content: new OA\JsonContent(
                     allOf: [
                         new OA\Schema(ref: WrapResponse::class),
@@ -58,10 +61,6 @@ class ProductsController extends Controller
                                     ref: ProductsListResource::class,
                                     type: 'object',
                                 ),
-                                new OA\Property(
-                                    property: 'message',
-                                    example: 'Товары получены'
-                                )
                             ]
                         ),
                     ]
@@ -69,13 +68,13 @@ class ProductsController extends Controller
             ),
             new OA\Response(
                 response: Response::HTTP_NOT_FOUND,
-                description: 'Not Found. Ресурс не найден',
+                description: 'Not Found. Товар не найден',
                 content: new OA\JsonContent(
                     ref: WrapResponse::class,
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_NOT_FOUND,
-                        'message' => 'Ресурс не найден',
+                        'message' => ProductsController::MESSAGE_NOT_FOUND,
                     ]
                 ),
             ),
@@ -94,6 +93,7 @@ class ProductsController extends Controller
      *
      * @param CreateProductsRequest $request
      * @return Response
+     *
      * @throws Throwable
      */
     #[OA\Post(
@@ -123,9 +123,9 @@ class ProductsController extends Controller
                                 new OA\Property(
                                     property: 'code',
                                     example: Response::HTTP_CREATED
-                                )
+                                ),
                             ]
-                        )
+                        ),
                     ],
                 )
             ),
@@ -149,7 +149,7 @@ class ProductsController extends Controller
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_CONFLICT,
-                        'message' => 'Товар уже существует'
+                        'message' => 'Товар уже существует',
                     ]
                 )
             ),
@@ -205,9 +205,9 @@ class ProductsController extends Controller
                                 new OA\Property(
                                     property: 'message',
                                     example: 'Товар успешно изменен'
-                                )
+                                ),
                             ]
-                        )
+                        ),
                     ],
                 )
             ),
@@ -231,7 +231,7 @@ class ProductsController extends Controller
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_NOT_FOUND,
-                        'message' => 'Товар не найден'
+                        'message' => ProductsController::MESSAGE_NOT_FOUND,
                     ]
                 )
             ),
@@ -279,9 +279,9 @@ class ProductsController extends Controller
                                 new OA\Property(
                                     property: 'message',
                                     example: 'Товар успешно удален'
-                                )
+                                ),
                             ]
-                        )
+                        ),
                     ],
                 )
             ),
@@ -305,7 +305,7 @@ class ProductsController extends Controller
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_NOT_FOUND,
-                        'message' => 'Товар не найден'
+                        'message' => ProductsController::MESSAGE_NOT_FOUND,
                     ]
                 )
             ),
@@ -335,7 +335,7 @@ class ProductsController extends Controller
                 description: 'Идентификатор товара',
                 in: 'path',
                 required: true,
-            )
+            ),
         ],
         responses: [
             new OA\Response(
@@ -356,7 +356,7 @@ class ProductsController extends Controller
                                 new OA\Property(
                                     property: 'message',
                                     example: 'Товар найден'
-                                )
+                                ),
                             ]
                         ),
                     ]
@@ -370,7 +370,7 @@ class ProductsController extends Controller
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_FORBIDDEN,
-                        'message' => 'Нет прав на выполнение операции'
+                        'message' => 'Нет прав на выполнение операции',
                     ]
                 ),
             ),
@@ -382,7 +382,7 @@ class ProductsController extends Controller
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_NOT_FOUND,
-                        'message' => 'Товар не найден'
+                        'message' => ProductsController::MESSAGE_NOT_FOUND,
                     ]
                 ),
             ),

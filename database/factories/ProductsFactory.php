@@ -36,7 +36,7 @@ class ProductsFactory extends Factory
             'isPrescription' => fake()->boolean(),
             'createdAt' => now(),
             'updatedAt' => now(),
-            'deletedAt' => null
+            'deletedAt' => null,
         ];
     }
 }

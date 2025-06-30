@@ -4,6 +4,7 @@ namespace App\Http\v1\Responses;
 
 use JsonException;
 use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Throwable;
 
 /**
@@ -36,7 +37,7 @@ class WrapResponse
      * @var int|string
      */
     #[OA\Property(
-        property: 'status',
+        property: 'code',
         description: 'Код ответа приложения',
         type: 'int',
         default: 200,
@@ -109,11 +110,12 @@ class WrapResponse
 
     /**
      * @return string
+     *
      * @throws JsonException
      */
     public function __toString(): string
     {
-        return $this->toJson();
+        return json_encode($this->toArray(), JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -133,12 +135,13 @@ class WrapResponse
     }
 
     /**
-     * @return string
-     * @throws JsonException
+     * Возвращает json-ответ
+     *
+     * @return JsonResponse
      */
-    public function toJson(): string
+    public function toJson(): JsonResponse
     {
-        return json_encode($this->toArray(), JSON_THROW_ON_ERROR);
+        return response()->json($this->toArray());
     }
 
     /**
