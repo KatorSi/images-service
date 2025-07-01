@@ -52,6 +52,7 @@ class ImageConvertToWebpJob implements ShouldQueue
         $this->uuid = $uuid;
         $this->productId = $productId;
         $this->chainUuid = $chainUuid;
+        $this->queue = $this->queueName;
     }
 
     /**
@@ -70,8 +71,9 @@ class ImageConvertToWebpJob implements ShouldQueue
         Log::info('Процесс генерации изображений в формат webp');
         foreach ($this->imagesDto as $imageDto) {
             $imagesToConvert = $imageDto->resized ?: [$imageDto];
+            $convertedDto = [];
             foreach ($imagesToConvert as $image) {
-                $convertedDto = $imageProcessorService->convertToWebp($imageDto);
+                $imageProcessorService->convertToWebp($imageDto);
                 Log::info('Сохранение изображения после изменения формата');
                 $convertedImagePath = $imageProcessorService->generateImagePath(
                     $image->productId,
@@ -82,27 +84,25 @@ class ImageConvertToWebpJob implements ShouldQueue
                 );
 
                 $isSave = $imageProcessorService->saveImageToFilesystem(
-                    $imageProcessorService->getImageString($convertedDto->converted['webp']),
+                    $imageProcessorService->getImageString($imageDto->converted['webp']),
                     $convertedImagePath
                 );
 
                 if ($isSave) {
-                    $imageDto->converted['webp'] = [];
-                    $imageDto->converted['webp'][] = new ImageDto(
-                        name: $imageDto->name,
+                    $convertedDto[] = new ImageDto(
+                        name: $image->name,
                         path: $convertedImagePath,
-                        typeId: $imageDto->typeId,
-                        productId: $imageDto->productId,
-                        ext: $imageDto->ext,
+                        typeId: $image->typeId,
+                        productId: $image->productId,
+                        ext: 'webp',
                         size: $imageProcessorService->getFilesize($convertedImagePath),
-                        dimension: $imageDto->dimension,
+                        dimension: $image->dimension,
                     );
                 }
             }
-
+            $imageDto->converted['webp'] = $convertedDto;
             $processedDto[] = $imageDto;
         }
-
         if ($this->chainUuid) {
             ImageConvertToPngJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
         }

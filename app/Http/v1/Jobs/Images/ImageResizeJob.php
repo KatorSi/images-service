@@ -52,6 +52,7 @@ class ImageResizeJob implements ShouldQueue
         $this->uuid = $uuid;
         $this->chainUuid = $chainUuid;
         $this->productId = $productId;
+        $this->queue = $this->queueName;
     }
 
     /**

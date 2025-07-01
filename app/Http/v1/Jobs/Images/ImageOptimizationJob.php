@@ -51,6 +51,7 @@ class ImageOptimizationJob implements ShouldQueue
         $this->uuid = $uuid;
         $this->productId = $productId;
         $this->chainUuid = $chainUuid;
+        $this->queue = $this->queueName;
     }
 
     /**
@@ -64,26 +65,47 @@ class ImageOptimizationJob implements ShouldQueue
     public function handle(ImageProcessorService $imageProcessorService): void
     {
         // если будут пустые imageDto->resized и imageDto->converted, то оптимизировать сам imageDto
-        $forOptimized = [];
         Log::info('Выполнение задания: '.$this->uuid);
-        $this->updateChainStep('optimization', $this->toArray());
-        Log::info('Процесс оптимизации изображений');
 
+        $this->updateChainStep('optimization', $this->toArray());
+
+        Log::info('Процесс оптимизации изображений');
         foreach ($this->imagesDto as $imageDto) {
-            $forOptimized = array_merge($imageDto->resized, $imageDto->converted);
+            $forOptimized = collect($imageDto->converted)->flatten()->merge(collect($imageDto->resized)->flatten());
             if (empty($forOptimized)) {
                 $forOptimized[] = $imageDto;
             }
-        }
+            $optimizedDto = [];
+            foreach ($forOptimized as $image) {
+                $imageProcessorService->performOptimization($image);
 
-        foreach ($forOptimized as $imageDto) {
-            $optimizedImageDto = $imageProcessorService->performOptimization($imageDto);
-            foreach ($optimizedImageDto->optimized as $image) {
-                Log::info('Сохранение изображений после оптимизации');
-                $convertedImageData = [...$optimizedImageDto->toArray()];
+                Log::info('Сохранение изображения после изменения формата');
+                /*$optimizedImagePath = $imageProcessorService->generateImagePath(
+                    $image->productId,
+                    $image->typeId,
+                    $image->name,
+                    $image->dimension,
+                    $image->ext,
+                );*/
 
-                $imageProcessorService->saveImage($convertedImageData, $image);
+                $isSave = $imageProcessorService->saveImageToFilesystem(
+                    $imageProcessorService->getImageString($image->optimized[$image->ext]),
+                    $image->path
+                );
+
+                if ($isSave) {
+                    $optimizedDto[$image->ext][] = new ImageDto(
+                        name: $image->name,
+                        path: $image->path,
+                        typeId: $image->typeId,
+                        productId: $image->productId,
+                        ext: $image->ext,
+                        size: $imageProcessorService->getFilesize($image->path),
+                        dimension: $image->dimension,
+                    );
+                }
             }
+            $imageDto->optimized[] = $optimizedDto;
         }
 
         $this->markChainCompleted();

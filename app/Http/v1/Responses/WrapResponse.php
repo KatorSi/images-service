@@ -2,8 +2,8 @@
 
 namespace App\Http\v1\Responses;
 
-use Throwable;
 use OpenApi\Attributes as OA;
+use Throwable;
 
 /**
  * Обвертка над ответом.
@@ -18,6 +18,7 @@ class WrapResponse
 {
     /**
      * Результат обработки запроса
+     *
      * @var bool
      */
     #[OA\Property(
@@ -30,6 +31,7 @@ class WrapResponse
 
     /**
      * Код ответа приложения
+     *
      * @var int|string
      */
     #[OA\Property(
@@ -42,6 +44,7 @@ class WrapResponse
 
     /**
      * Сообщение об ошибке
+     *
      * @var string
      */
     #[OA\Property(
@@ -54,6 +57,7 @@ class WrapResponse
 
     /**
      * Тело ответа
+     *
      * @var mixed
      */
     #[OA\Property(
@@ -65,12 +69,14 @@ class WrapResponse
 
     /**
      * При наличии ошибки, путь до файла и номер строки
+     *
      * @var string|null
      */
     protected ?string $file = null;
 
     /**
      * При наличии ошибки, путь до stack-trace
+     *
      * @var array|null
      */
     protected ?array $stack = null;
@@ -122,6 +128,7 @@ class WrapResponse
                 unset($result['body']);
             }
         }
+
         return $result;
     }
 

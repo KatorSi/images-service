@@ -61,7 +61,7 @@ class ProductsController extends Controller
                                 new OA\Property(
                                     property: 'message',
                                     example: 'Товары получены'
-                                )
+                                ),
                             ]
                         ),
                     ]
@@ -123,9 +123,9 @@ class ProductsController extends Controller
                                 new OA\Property(
                                     property: 'code',
                                     example: Response::HTTP_CREATED
-                                )
+                                ),
                             ]
-                        )
+                        ),
                     ],
                 )
             ),
@@ -149,7 +149,7 @@ class ProductsController extends Controller
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_CONFLICT,
-                        'message' => 'Товар уже существует'
+                        'message' => 'Товар уже существует',
                     ]
                 )
             ),

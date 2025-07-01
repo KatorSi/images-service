@@ -52,6 +52,7 @@ class ImageConvertToPngJob implements ShouldQueue
         $this->uuid = $uuid;
         $this->productId = $productId;
         $this->chainUuid = $chainUuid;
+        $this->queue = $this->queueName;
     }
 
     /**
@@ -70,8 +71,9 @@ class ImageConvertToPngJob implements ShouldQueue
         Log::info('Процесс генерации изображений в формат png');
         foreach ($this->imagesDto as $imageDto) {
             $imagesToConvert = $imageDto->resized ?: [$imageDto];
+            $convertedDto = [];
             foreach ($imagesToConvert as $image) {
-                $convertedDto = $imageProcessorService->convertToPng($imageDto);
+                $imageProcessorService->convertToPng($imageDto);
                 Log::info('Сохранение изображения после изменения формата');
                 $convertedImagePath = $imageProcessorService->generateImagePath(
                     $image->productId,
@@ -82,24 +84,23 @@ class ImageConvertToPngJob implements ShouldQueue
                 );
 
                 $isSave = $imageProcessorService->saveImageToFilesystem(
-                    $imageProcessorService->getImageString($convertedDto->converted['png']),
+                    $imageProcessorService->getImageString($imageDto->converted['png']),
                     $convertedImagePath
                 );
 
                 if ($isSave) {
-                    $imageDto->converted['png'] = [];
-                    $imageDto->converted['png'][] = new ImageDto(
-                        name: $imageDto->name,
+                    $convertedDto[] = new ImageDto(
+                        name: $image->name,
                         path: $convertedImagePath,
-                        typeId: $imageDto->typeId,
-                        productId: $imageDto->productId,
-                        ext: $imageDto->ext,
+                        typeId: $image->typeId,
+                        productId: $image->productId,
+                        ext: 'png',
                         size: $imageProcessorService->getFilesize($convertedImagePath),
-                        dimension: $imageDto->dimension,
+                        dimension: $image->dimension,
                     );
                 }
             }
-
+            $imageDto->converted['png'] = $convertedDto;
             $processedDto[] = $imageDto;
         }
         if ($this->chainUuid) {

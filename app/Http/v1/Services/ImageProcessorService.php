@@ -194,11 +194,12 @@ class ImageProcessorService
     {
         // в дальнейшем можно добавить дополнительные фильтры для оптимизации
         $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
-        $image->optimized[] = match ($image->ext) {
-            'png' => $sourceImage->toPng(compression: 9),
+        $optimizedImage = match ($image->ext) {
+            'png' => $sourceImage->toPng(indexed: true),
             'webp' => $sourceImage->toWebp(quality: $quality),
             default => $sourceImage->toJpeg(quality: $quality, progressive: true),
         };
+        $image->optimized[$image->ext] = $this->manager->read($optimizedImage);
 
         return $image;
     }
