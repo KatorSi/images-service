@@ -78,7 +78,7 @@ class ImageResizeJob implements ShouldQueue
                     $imageDto->typeId,
                     $imageDto->name,
                     explode('x', $dimension),
-                    $imageDto->ext
+                    $imageDto->ext,
                 );
                 $isSave = $imageProcessorService->saveImageToFilesystem(
                     $imageProcessorService->getImageString($image),

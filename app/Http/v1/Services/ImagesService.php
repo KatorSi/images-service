@@ -3,11 +3,9 @@
 namespace App\Http\v1\Services;
 
 use App\Http\v1\Dto\Images\CreateImageRequestDTO;
-use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
-use App\Http\v1\Jobs\Images\ProcessImageJob;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImagesRequest;
 use App\Models\Images;
@@ -35,7 +33,7 @@ class ImagesService
      */
     public function create(CreateImagesRequest $request): ImageResponseDTO
     {
-        $imageRequestDto = $this->buildImageRequestDto($request->toArray(), $request->method());
+        $imageRequestDto = $this->buildImageRequestDto($request->validated(), $request->method());
 
         return $this->imageProcessorService->createImages($imageRequestDto);
     }
@@ -155,9 +153,11 @@ class ImagesService
      */
     public function buildImageRequestDto(array $data, string $method): CreateImageRequestDTO
     {
+        $product = Products::query()->findOrFail($data['productId']);
+
         return match ($method) {
             'POST' => new CreateImageRequestDTO(
-                name: $data['name'],
+                name: $product->name,
                 productId: $data['productId'],
                 typeId: $data['typeId'],
                 images: $data['images'],

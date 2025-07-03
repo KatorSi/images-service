@@ -7,6 +7,7 @@ use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Enums\ImageSize;
+use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\RestException;
 use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Jobs\Images\ImageResizeJob;
@@ -71,7 +72,22 @@ class ImageProcessorService
         // имя может измениться, если это доп картинка!!!
         foreach ($requestDTO->images as $image) {
             $imageDimension = [$image->dimensions()[0], $image->dimensions()[1]];
-            $savePath = $this->imagePathGenerator->generatePath(
+            $imageData = [
+                'productId' => $requestDTO->productId,
+                'name' => $requestDTO->name,
+                'dimension' => $imageDimension,
+                'size' => $image->getSize(),
+                'extension' => $image->extension(),
+            ];
+            $imageInterface = $this->manager->read($image->path());
+            if (ImageType::TYPE_MAIN->code() === $requestDTO->typeId) {
+                $imageData['typeId'] = ImageType::TYPE_ORIGINAL->code();
+                $this->saveImage($imageData, $imageInterface);
+            }
+            $imageData['typeId'] = $requestDTO->typeId;
+            $imageDto = $this->saveImage($imageData, $imageInterface);
+
+            /*$savePath = $this->imagePathGenerator->generatePath(
                 $requestDTO->productId,
                 $requestDTO->typeId,
                 $requestDTO->name,
@@ -95,11 +111,11 @@ class ImageProcessorService
             )->refresh();
 
             $this->saveProductImage(['productId' => $requestDTO->productId, 'imageId' => $imageModel->id, 'typeId' => $requestDTO->typeId]);
-            $imageDTO = $this->getImageDTO($imageModel);
-            $imageResponseDto->images[] = $imageDTO;
+            $imageDTO = $this->getImageDTO($imageModel);*/
+            $imageResponseDto->images[] = $imageDto;
         }
 
-        $result = ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chainUuid);
+        ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chainUuid);
 
         return $imageResponseDto;
     }
@@ -117,8 +133,10 @@ class ImageProcessorService
         if ($image instanceof UploadedFile) {
             $dir = dirname($path);
             $filename = basename($path);
+
             return $this->disk->putFileAs($dir, $image, $filename, $options);
         }
+
         return $this->disk->put($path, $image, $options);
     }
 
@@ -190,16 +208,17 @@ class ImageProcessorService
      * @param int $quality
      * @return ImageDto
      */
-    public function performOptimization(ImageDto $image, int $quality = 85): ImageDto
+    public function performOptimization(ImageDto $image, int $quality = 70): ImageDto
     {
         // в дальнейшем можно добавить дополнительные фильтры для оптимизации
         $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
-        $optimizedImage = match ($image->ext) {
-            'png' => $sourceImage->toPng(indexed: true),
-            'webp' => $sourceImage->toWebp(quality: $quality),
-            default => $sourceImage->toJpeg(quality: $quality, progressive: true),
+        /* $imagick = $sourceImage->core()->native(); */
+        match ($image->ext) {
+            'png' => /* $imagick->quantizeImage(256, 13, 0, false, false), */ $sourceImage->toPng(indexed: true),
+            // 'webp' => $sourceImage->toWebp(quality: $quality),
+            default => /* $imagick->setImageCompressionQuality($quality) */ $sourceImage->toJpeg(quality: $quality, progressive: true),
         };
-        $image->optimized[$image->ext] = $this->manager->read($optimizedImage);
+        $image->optimized[$image->ext] = /* $imagick->getImageBlob(); */ $this->manager->read($sourceImage);
 
         return $image;
     }
@@ -218,7 +237,7 @@ class ImageProcessorService
             $imageData['typeId'],
             $imageData['name'],
             $imageData['dimension'],
-            $imageData['ext']
+            $imageData['extension'],
         );
         $name = pathinfo($savePath, PATHINFO_FILENAME);
         if (!$this->saveImageToFilesystem($this->getImageString($image), $savePath)) {
@@ -226,6 +245,7 @@ class ImageProcessorService
         }
         $imageData['path'] = $savePath;
         $imageData['name'] = $name;
+        $imageData['dimension'] = implode('x', $imageData['dimension']);
         $imageModel = $this->saveImageToDatabase($imageData)->refresh();
 
         $this->saveProductImage(['productId' => $imageData['productId'], 'imageId' => $imageModel->id, 'typeId' => $imageData['typeId']]);

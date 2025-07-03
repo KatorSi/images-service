@@ -2,6 +2,7 @@
 
 namespace App\Http\v1\Helpers;
 
+use App\Http\v1\Enums\ImageType;
 use App\Models\ProductsImages;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,7 +16,6 @@ class ImagePathGenerator
      * @param string $name
      * @param array $dimensions
      * @param string $ext
-     * @param bool $next
      * @return string
      */
     public function generatePath(
@@ -24,13 +24,12 @@ class ImagePathGenerator
         string $name,
         array $dimensions,
         string $ext,
-        bool $next = false
     ): string {
         $date = date('Ymd');
         $transName = $this->transliterateToLatin($name);
         $width = $dimensions[0] ?? 0;
         $height = $dimensions[1] ?? 0;
-        $imageNumber = $next ? $this->getNextImageNumber($uuid, $type) : 0;
+        $imageNumber = $type === ImageType::TYPE_ADDITIONAL->code() ? $this->getNextImageNumber($uuid, $type) : 0;
 
         $filename = $imageNumber === 0
             ? "{$transName}.{$ext}"

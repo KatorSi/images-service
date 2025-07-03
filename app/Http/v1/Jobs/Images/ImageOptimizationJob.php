@@ -90,6 +90,7 @@ class ImageOptimizationJob implements ShouldQueue
 
                 $isSave = $imageProcessorService->saveImageToFilesystem(
                     $imageProcessorService->getImageString($image->optimized[$image->ext]),
+                    // $image->optimized[$image->ext],
                     $image->path
                 );
 
