@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OpenApi\Attributes as OA;
 
@@ -100,5 +101,17 @@ class Images extends BaseModel
     public function getArrayDimension(): array
     {
         return explode('x', $this->dimension);
+    }
+
+    /**
+     * Возвращает изображения продукта по типу
+     *
+     * @param string $productId
+     * @param int $typeId
+     * @return Collection
+     */
+    public static function getProductImagesByTypeId(string $productId, int $typeId): Collection
+    {
+        return Images::query()->where('productId', $productId)->where('typeId', $typeId)->get();
     }
 }

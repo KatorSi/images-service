@@ -4,6 +4,7 @@ namespace App\Http\v1\Services;
 
 use App\Http\v1\Dto\Images\CreateImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
+use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
 use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
@@ -33,9 +34,39 @@ class ImagesService
      */
     public function create(CreateImagesRequest $request): ImageResponseDTO
     {
-        $imageRequestDto = $this->buildImageRequestDto($request->validated(), $request->method());
+        $dtoData = $request->validated();
+        $product = Products::query()->findOrFail($dtoData['productId']);
+        $dtoData['name'] = $product->name;
+
+        $imageRequestDto = $this->buildImageRequestDto($dtoData, $request->method());
 
         return $this->imageProcessorService->createImages($imageRequestDto);
+    }
+
+    /**
+     * Обновление изображения
+     *
+     * @param string $uuid
+     * @param UpdateImagesRequest $request
+     * @return ImageResponseDTO
+     */
+    public function update(string $uuid, UpdateImagesRequest $request): ImageResponseDTO
+    {
+        $this->checkUuid($uuid);
+
+        $image = Images::query()->where('id', $uuid)->first();
+        if (!$image) {
+            $this->throwNotFoundImage();
+        }
+
+        $dtoData = $request->validated();
+        $dtoData['typeId'] = $image->typeId;
+        $dtoData['name'] = $image->name;
+        $dtoData['productId'] = $image->productId;
+
+        $imageRequestDto = $this->buildImageRequestDto($dtoData, $request->method());
+
+        return $this->imageProcessorService->updateImage($imageRequestDto);
     }
 
     /**
@@ -68,26 +99,6 @@ class ImagesService
                 chmod($fullPath, $permissions);
             }
         }
-    }
-
-    /**
-     * Обновление изображения
-     *
-     * @param int $id
-     * @param UpdateImagesRequest $request
-     * @return Images
-     */
-    public function update(int $id, UpdateImagesRequest $request): Images
-    {
-        $this->checkUuid($id);
-
-        $product = Products::query()->where('id', $id)->notDeleted()->first();
-        if (!$product) {
-            $this->throwNotFoundImage();
-        }
-        $product->updateOrFail($request->toArray());
-
-        return $product;
     }
 
     /**
@@ -153,16 +164,18 @@ class ImagesService
      */
     public function buildImageRequestDto(array $data, string $method): CreateImageRequestDTO
     {
-        $product = Products::query()->findOrFail($data['productId']);
-
         return match ($method) {
             'POST' => new CreateImageRequestDTO(
-                name: $product->name,
+                name: $data['name'],
                 productId: $data['productId'],
                 typeId: $data['typeId'],
                 images: $data['images'],
             ),
-
+            'PATCH' => new UpdateImageRequestDTO(
+                name: $data['name'],
+                productId: $data['productId'],
+                typeId: $data['typeId'],
+            ),
         };
     }
 

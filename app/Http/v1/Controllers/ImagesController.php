@@ -42,16 +42,31 @@ class ImagesController extends Controller
     }
 
     /**
-     * Метод обновления изображения
+     * Метод обновления конкретного изображения
      *
-     * @param int $id
+     * @param string $uuid
      * @param UpdateImagesRequest $request
      * @return Response
      */
-    public function update(int $id, UpdateImagesRequest $request): Response
+    public function update(string $uuid, UpdateImagesRequest $request): Response
     {
         return new Response(
-            new ImagesResource($this->imagesService->update($id, $request)),
+            new ImagesProcessJobResource($this->imagesService->update($uuid, $request)),
+            message: 'Задача на обновление изображения успешно создана'
+        );
+    }
+
+    /**
+     * Метод обновления изображений конкретного типа
+     *
+     * @param int $typeId
+     * @param UpdateImagesRequest $request
+     * @return Response
+     */
+    public function updateAll(int $typeId, UpdateImagesRequest $request): Response
+    {
+        return new Response(
+            new ImagesProcessJobResource($this->imagesService->updateAll($typeId, $request)),
         );
     }
 

@@ -6,21 +6,24 @@ use App\Http\v1\Dto\Images\CreateImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
+use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
 use App\Http\v1\Enums\ImageSize;
 use App\Http\v1\Enums\ImageType;
-use App\Http\v1\Exceptions\RestException;
 use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Jobs\Images\ImageResizeJob;
 use App\Models\Images;
 use App\Models\ImagesProcessChain;
-use App\Models\ProductsImages;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Imagick\Driver;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
+use SplFileInfo;
 
 class ImageProcessorService
 {
@@ -54,68 +57,39 @@ class ImageProcessorService
     public function createImages(CreateImageRequestDTO $requestDTO): ImageResponseDTO
     {
         // создаем новую цепочку заданий (вынести в отдельную функцию)
-        $chainUuid = Str::uuid();
-        $chain = ImagesProcessChain::create([
-            'id' => $chainUuid,
-            'currentStep' => 'start',
-            'status' => 'waiting',
-        ]);
+        $chain = ImagesProcessChain::createProcessingChain();
 
-        $imageResponseDto = new ImageResponseDTO(
-            uuid: $chain->id,
-            productId: $requestDTO->productId,
-            typeId: $requestDTO->typeId,
-            images: []
-        );
+        $imageResponseDto = $this->buildResponseDTO($requestDTO, $chain->id);
 
-        // сохраняем сорцы. Запускаем первую джобу в цепочке
-        // имя может измениться, если это доп картинка!!!
-        foreach ($requestDTO->images as $image) {
-            $imageDimension = [$image->dimensions()[0], $image->dimensions()[1]];
-            $imageData = [
-                'productId' => $requestDTO->productId,
-                'name' => $requestDTO->name,
-                'dimension' => $imageDimension,
-                'size' => $image->getSize(),
-                'extension' => $image->extension(),
-            ];
-            $imageInterface = $this->manager->read($image->path());
-            if (ImageType::TYPE_MAIN->code() === $requestDTO->typeId) {
-                $imageData['typeId'] = ImageType::TYPE_ORIGINAL->code();
-                $this->saveImage($imageData, $imageInterface);
-            }
-            $imageData['typeId'] = $requestDTO->typeId;
-            $imageDto = $this->saveImage($imageData, $imageInterface);
+        ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chain->id);
 
-            /*$savePath = $this->imagePathGenerator->generatePath(
-                $requestDTO->productId,
-                $requestDTO->typeId,
-                $requestDTO->name,
-                $imageDimension,
-                $image->extension(),
-                true
-            );
-            if (!$this->saveImageToFilesystem($image, $savePath)) {
-                $imageResponseDto->addError(['code' => 400, 'message' => 'Не удалось сохранить изображение на диск']);
-            }
-            $imageModel = $this->saveImageToDatabase(
-                [
-                    'productId' => $requestDTO->productId,
-                    'typeId' => $requestDTO->typeId,
-                    'name' => pathinfo($savePath, PATHINFO_FILENAME),
-                    'path' => $savePath,
-                    'dimension' => implode('x', $imageDimension),
-                    'extension' => $image->extension(),
-                    'size' => $image->getSize(),
-                ]
-            )->refresh();
+        return $imageResponseDto;
+    }
 
-            $this->saveProductImage(['productId' => $requestDTO->productId, 'imageId' => $imageModel->id, 'typeId' => $requestDTO->typeId]);
-            $imageDTO = $this->getImageDTO($imageModel);*/
-            $imageResponseDto->images[] = $imageDto;
+    /**
+     * Обновление конкретного изображения
+     *
+     * @param UpdateImageRequestDTO $requestDTO
+     * @return ImageResponseDTO
+     */
+    public function updateImage(UpdateImageRequestDTO $requestDTO): ImageResponseDTO
+    {
+        // создаем новую цепочку заданий (вынести в отдельную функцию)
+
+        $chain = ImagesProcessChain::createProcessingChain();
+
+        $images = $requestDTO->uuid ?
+            Images::query()->findOrFail($requestDTO->uuid) :
+            Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId);
+        if (empty($images)) {
+            abort(404, 'Изображения не найдены');
         }
 
-        ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chainUuid);
+        $this->deleteImages($images);
+
+        $imageResponseDto = $this->buildResponseDTO($requestDTO, $chain->id);
+
+        ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chain->id);
 
         return $imageResponseDto;
     }
@@ -148,18 +122,127 @@ class ImageProcessorService
      */
     public function saveImageToDatabase(array $data): Images
     {
-        return Images::create($data);
+        try {
+            $image = DB::transaction(static function () use ($data) {
+                $image = Images::create($data);
+                $image->product()->associate($image->productId);
+
+                return $image;
+            });
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            abort(400, 'Ошибка сохранения изображения');
+        }
+
+        return $image;
     }
 
     /**
-     * Создание сущности ProductsImages
+     * Удаление изображений и связей
      *
-     * @param array<string, mixed> $data
-     * @return ProductsImages
+     * @param array<int, Images> $images
+     * @return void
      */
-    public function saveProductImage(array $data): ProductsImages
+    public function deleteImages(array $images): void
     {
-        return ProductsImages::create($data);
+        foreach ($images as $image) {
+            $this->deleteImageFromDisk($image->productId, $image->typeId, $image->name);
+            $this->deleteImageFromDatabase($image);
+        }
+    }
+
+    /**
+     * Удаление изображения и связи из БД
+     *
+     * @param Images $image
+     * @return void
+     */
+    public function deleteImageFromDatabase(Images $image): void
+    {
+        try {
+            DB::transaction(static function () use ($image) {
+                $image->product()->dissociate();
+                $image->delete();
+            });
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            abort(400, 'Ошибка удаления изображения из базы данных');
+        }
+    }
+
+    /**
+     * Удаление изображений из файловой системы
+     *
+     * @param string $productId
+     * @param int $typeId
+     * @param string $filename
+     * @return void
+     */
+    public function deleteImageFromDisk(string $productId, int $typeId, string $filename): void
+    {
+        try {
+            $partialPath = $this->imagePathGenerator->getPartialPath($productId, $typeId);
+            $this->deleteFilesAndPruneEmptyDirectories($partialPath, $filename);
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            abort(400, 'Ошибка удаления изображения из файловой системы');
+        }
+    }
+
+    /**
+     * Рекурсивное удаление изображений и пустых каталогов
+     *
+     * @param string $partialPath
+     * @param string $filename
+     * @return bool
+     */
+    public function deleteFilesAndPruneEmptyDirectories(string $partialPath, string $filename): bool
+    {
+        // 1. Собираем полный путь. Безопаснее всего работать внутри storage_path()
+        $baseSearchPath = $this->disk->path($partialPath);
+        if (!File::isDirectory($baseSearchPath)) {
+            return false;
+        }
+
+        // 2. Находим все файлы рекурсивно и фильтруем их по имени.
+        $filesToDelete = collect(File::allFiles($baseSearchPath))
+            ->filter(function (SplFileInfo $file) use ($filename) {
+                return $file->getFilename() === $filename;
+            });
+
+        if ($filesToDelete->isEmpty()) {
+            return false;
+        }
+
+        // 3. Собираем уникальные родительские директории перед удалением файлов.
+        $parentDirectories = $filesToDelete
+            ->map(fn (SplFileInfo $file) => $file->getPath())
+            ->unique()
+            ->toArray();
+
+        // 4. Удаляем найденные файлы.
+        foreach ($filesToDelete as $file) {
+            $this->disk->delete($file->getRealPath());
+            // File::delete($file->getRealPath());
+        }
+
+        // 5. Сортируем директории по длине пути в обратном порядке (от самых глубоких).
+        // Это ГЛАВНЫЙ трюк, чтобы правильно удалить вложенные пустые папки.
+        usort($parentDirectories, function ($a, $b) {
+            return strlen($b) <=> strlen($a);
+        });
+
+        // 6. Проверяем каждую директорию и удаляем, если она пуста.
+        foreach ($parentDirectories as $directory) {
+            // File::allFiles() вернет пустой массив, если папка пуста.
+            // Мы также должны убедиться, что нет и других папок внутри.
+            // Простой способ проверить, пуста ли директория - посчитать элементы в ней.
+            if (count(File::glob($directory.'/*')) === 0) {
+                File::deleteDirectory($directory);
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -232,23 +315,25 @@ class ImageProcessorService
      */
     public function saveImage(array $imageData, ImageInterface $image): ImageDto|false
     {
-        $savePath = $this->imagePathGenerator->generatePath(
-            $imageData['productId'],
-            $imageData['typeId'],
-            $imageData['name'],
-            $imageData['dimension'],
-            $imageData['extension'],
-        );
-        $name = pathinfo($savePath, PATHINFO_FILENAME);
-        if (!$this->saveImageToFilesystem($this->getImageString($image), $savePath)) {
+        if (!$imageData['path']) {
+            $savePath = $this->imagePathGenerator->generatePath(
+                $imageData['productId'],
+                $imageData['typeId'],
+                $imageData['name'],
+                $imageData['dimension'],
+                $imageData['extension'],
+            );
+            $name = pathinfo($savePath, PATHINFO_FILENAME);
+            $imageData['path'] = $savePath;
+            $imageData['name'] = $name;
+        }
+        if (!$this->saveImageToFilesystem($this->getImageString($image), $imageData['path'])) {
             return false;
         }
-        $imageData['path'] = $savePath;
-        $imageData['name'] = $name;
         $imageData['dimension'] = implode('x', $imageData['dimension']);
         $imageModel = $this->saveImageToDatabase($imageData)->refresh();
 
-        $this->saveProductImage(['productId' => $imageData['productId'], 'imageId' => $imageModel->id, 'typeId' => $imageData['typeId']]);
+        // $this->saveProductImage(['productId' => $imageData['productId'], 'imageId' => $imageModel->id, 'typeId' => $imageData['typeId']]);
 
         return $this->getImageDTO($imageModel);
     }
@@ -315,84 +400,36 @@ class ImageProcessorService
         return $this->disk->size($path);
     }
 
-    /*protected function saveImage(ImageInterface $image, string $name, string $productId, int $typeId, string $ext): ImageDto
+    public function buildResponseDTO(ImageRequestDTO $requestDTO, string $chainUuid): ImageResponseDTO
     {
-        $path = $this->imagePathGenerator->generatePath(
-            $productId,
-            $typeId,
-            $name,
-            [$image->width(), $image->height()],
-            $ext,
+        $imageResponseDto = new ImageResponseDTO(
+            uuid: $chainUuid,
+            productId: $requestDTO->productId,
+            typeId: $requestDTO->typeId,
+            images: []
         );
 
-        Storage::disk('local')->put($path, $this->getImageString($image));
-        $image->save($path);
+        foreach ($requestDTO->images as $image) {
+            $imageDimension = [$image->dimensions()[0], $image->dimensions()[1]];
+            $imageData = [
+                'productId' => $requestDTO->productId,
+                'name' => $requestDTO->name,
+                'dimension' => $imageDimension,
+                'size' => $image->getSize(),
+                'extension' => $image->extension(),
+            ];
+            $imageInterface = $this->manager->read($image->path());
+            if (ImageType::TYPE_MAIN->code() === $requestDTO->typeId) {
+                $imageData['typeId'] = ImageType::TYPE_ORIGINAL->code();
+                $this->saveImage($imageData, $imageInterface);
+            }
+            $imageData['typeId'] = $requestDTO->typeId;
+            $imageDto = $this->saveImage($imageData, $imageInterface);
 
-        if (ImageType::getTypeByCode($typeId) === ImageType::TYPE_ADDITIONAL) {
-            $partialPath = $this->imagePathGenerator->getPartialPath($productId, $typeId);
-            $error = !empty(Storage::disk('local')->files($partialPath));
-            if ($error) {
-                $this->throwNotEmptyDir($partialPath);
-            }
-        }
-        // dd($processedFiles);
-        foreach ($processedFiles as $image) {
-            if ($method === 'create' && $type !== ImageType::TYPE_ADDITIONAL) {
-                $partialPath = $this->imagePathGenerator->getPartialPath($request->productId, $request->typeId);
-                $error = !empty(Storage::disk('local')->files($partialPath));
-                if ($error) {
-                    $this->throwNotEmptyDir($partialPath);
-                }
-            }
-            if ($method === 'update' && $type !== ImageType::TYPE_ADDITIONAL) {
-                // удаляем файлы по указанному пути
-                $partialPath = $this->imagePathGenerator->getPartialPath($request->productId, $request->typeId);
-                Storage::disk('local')->delete($partialPath);
-            }
-            $path = $this->imagePathGenerator->generatePath(
-                $request->productId,
-                $type,
-                $request->name,
-                [$image->width(), $image->height()],
-                $this->getImageExtension($image),
-            );
-
-            Storage::disk('local')->put($path, $this->getImageString($image));
-            $image->save($path);
+            $imageResponseDto->images[] = $imageDto;
         }
 
-        return new ImageDto();
-    }*/
-
-    public function buildResponseDTO(array $data): ImageResponseDTO
-    {
-        $files = [];
-        $uuid = $data[0]['uuid'];
-        foreach ($data as $imageDto) {
-            $files[] = new ImageDTO(
-                $imageDto->uuid,
-                $imageDto->productId,
-                $imageDto->path,
-                $imageDto->type,
-                $imageDto->size,
-                $imageDto->dimension,
-                $imageDto->mimeType,
-            );
-        }
-
-        return new ImageResponseDTO($uuid, $files);
-    }
-
-    /**
-     * Удаление изображения
-     *
-     * @param ImageRequestDTO $request
-     * @return void
-     */
-    public function deleteImages(ImageRequestDTO $request): void
-    {
-        $path = $this->imagePathGenerator->getPartialPath($request->productId, $request->typeId);
-        Storage::disk('local')->delete($path);
+        return $imageResponseDto;
     }
 
     /**
@@ -424,16 +461,5 @@ class ImageProcessorService
             'png' => $image->toPng()->toString(),
             default => $image->toJpeg()->toString()
         };
-    }
-
-    /**
-     * Ошибка не пустой директории
-     *
-     * @param string $path
-     * @return mixed
-     */
-    public function throwNotEmptyDir(string $path): mixed
-    {
-        throw new RestException('Директория: '.$path.' не пустая');
     }
 }

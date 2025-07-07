@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\v1\Services;
+
+use Illuminate\Http\UploadedFile;
+use Intervention\Image\Drivers\Imagick\Driver;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\EncodedImageInterface;
+use Intervention\Image\Interfaces\ImageInterface;
+
+class ImageManipulatorService
+{
+    private ImageManager $manager;
+
+    public function __construct()
+    {
+        $this->manager = new ImageManager(new Driver());
+    }
+
+    /**
+     * Создает экземпляр изображения из файла|строки в формате base64
+     */
+    public function read(string|UploadedFile $source): ImageInterface
+    {
+        return $this->manager->read($source);
+    }
+
+    /**
+     * Изменяет размер изображения
+     *
+     * @param ImageInterface $image
+     * @param int $width
+     * @param int $height
+     * @return ImageInterface
+     */
+    public function resize(ImageInterface $image, int $width, int $height): ImageInterface
+    {
+        return (clone $image)->resize($width, $height);
+    }
+
+    /**
+     * Оптимизирует изображение
+     *
+     * @param ImageInterface $image
+     * @param int $quality
+     * @return EncodedImageInterface
+     */
+    public function optimize(ImageInterface $image, int $quality = 70): EncodedImageInterface
+    {
+        $ext = $this->getImageExtension($image);
+        return match ($ext) {
+            'png' => $image->toPng(indexed: true),
+            default => $image->toJpeg(quality: $quality, progressive: true),
+        };
+    }
+
+    /**
+     * Конвертирует изображение в WebP
+     *
+     * @param ImageInterface $image
+     * @param int $quality
+     * @return EncodedImageInterface
+     */
+    public function convertToWebp(ImageInterface $image, int $quality = 70): EncodedImageInterface
+    {
+        return (clone $image)->toWebp(quality: $quality);
+    }
+
+    /**
+     * Конвертирует изображение в Png
+     *
+     * @param ImageInterface $image
+     * @param int $quality
+     * @return EncodedImageInterface
+     */
+    public function convertToPng(ImageInterface $image, int $quality = 70): EncodedImageInterface
+    {
+        return (clone $image)->toPng(quality: $quality);
+    }
+
+    /**
+     * Получает расширение изображения
+     *
+     * @param ImageInterface $image
+     * @return string
+     */
+    public function getImageExtension(ImageInterface $image): string
+    {
+        return match ($image->origin()->mediaType()) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => 'jpg',
+        };
+    }
+
+}

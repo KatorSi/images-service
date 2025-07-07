@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -88,6 +89,20 @@ class ImagesProcessChain extends BaseModel
             'status' => 'failed',
             'currentStep' => $failedStep,
             'error' => $error,
+        ]);
+    }
+
+    /**
+     * Создание цепочки заданий
+     *
+     * @return ImagesProcessChain
+     */
+    public static function createProcessingChain(): ImagesProcessChain
+    {
+        return ImagesProcessChain::create([
+            'id' => Str::uuid(),
+            'currentStep' => 'start',
+            'status' => 'waiting',
         ]);
     }
 }

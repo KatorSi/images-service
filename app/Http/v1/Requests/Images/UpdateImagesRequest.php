@@ -30,9 +30,7 @@ class UpdateImagesRequest extends ImagesRequest
     public function rules(): array
     {
         return [
-            'name' => 'required|string|max:100',
             'productId' => 'required|uuid',
-            'path' => 'required|string',
         ];
     }
 }
