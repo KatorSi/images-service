@@ -18,11 +18,12 @@ class ImageManipulatorService
     }
 
     /**
-     * Создает экземпляр изображения из файла|строки в формате base64
+     * Создает экземпляр изображения из файла|строки
      */
     public function read(string|UploadedFile $source): ImageInterface
     {
-        return $this->manager->read($source);
+        $readable = ($source instanceof UploadedFile) ? $source->getContent() : $source;
+        return $this->manager->read($readable);
     }
 
     /**
@@ -90,6 +91,21 @@ class ImageManipulatorService
             'image/png' => 'png',
             'image/webp' => 'webp',
             default => 'jpg',
+        };
+    }
+
+    /**
+     * Возвращает ресурс в зависимости от формата
+     *
+     * @param ImageInterface $image
+     * @return string
+     */
+    public function getImageString(ImageInterface $image): string
+    {
+        return match ($this->getImageExtension($image)) {
+            'webp' => $image->toWebp()->toString(),
+            'png' => $image->toPng()->toString(),
+            default => $image->toJpeg()->toString()
         };
     }
 

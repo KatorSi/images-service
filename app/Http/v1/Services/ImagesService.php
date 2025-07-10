@@ -175,6 +175,7 @@ class ImagesService
                 name: $data['name'],
                 productId: $data['productId'],
                 typeId: $data['typeId'],
+                images: $data['images'],
             ),
         };
     }

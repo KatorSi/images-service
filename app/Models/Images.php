@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use OpenApi\Attributes as OA;
 
 /**
@@ -113,5 +115,47 @@ class Images extends BaseModel
     public static function getProductImagesByTypeId(string $productId, int $typeId): Collection
     {
         return Images::query()->where('productId', $productId)->where('typeId', $typeId)->get();
+    }
+
+    /**
+     * Сохраняет изображение в БД
+     *
+     * @param array $data
+     * @return Images
+     */
+    public static function saveImage(array $data): Images
+    {
+        try {
+            $image = DB::transaction(static function () use ($data) {
+                $image = Images::create($data);
+                $image->product()->associate($image->productId);
+
+                return $image;
+            });
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            abort(400, 'Ошибка сохранения изображения');
+        }
+
+        return $image;
+    }
+
+    /**
+     * Удаление изображения и связей
+     *
+     * @param Images $image
+     * @return void
+     */
+    public static function deleteImage(Images $image): void
+    {
+        try {
+            DB::transaction(static function () use ($image) {
+                $image->product()->dissociate();
+                $image->delete();
+            });
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            abort(400, 'Ошибка удаления изображения из базы данных');
+        }
     }
 }

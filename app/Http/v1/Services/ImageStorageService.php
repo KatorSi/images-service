@@ -17,14 +17,14 @@ class ImageStorageService
         $this->disk = Storage::disk('public');
     }
 
-    public function store(UploadedFile|string $image, string $path, array $options = []): bool
+    public function store(string $image, string $path, array $options = []): bool
     {
-        if ($image instanceof UploadedFile) {
+        /*if ($image instanceof UploadedFile) {
             $dir = dirname($path);
             $filename = basename($path);
 
             return $this->disk->putFileAs($dir, $image, $filename, $options);
-        }
+        }*/
 
         return $this->disk->put($path, $image, $options);
     }

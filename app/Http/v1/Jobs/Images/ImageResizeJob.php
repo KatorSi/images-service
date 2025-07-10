@@ -3,7 +3,10 @@
 namespace App\Http\v1\Jobs\Images;
 
 use App\Http\v1\Dto\Images\ImageDto;
-use App\Http\v1\Services\ImageProcessorService;
+use App\Http\v1\Enums\ImageSize;
+use App\Http\v1\Helpers\ImagePathGenerator;
+use App\Http\v1\Services\ImageManipulatorService;
+use App\Http\v1\Services\ImageStorageService;
 use App\Traits\TrackChainTrait;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -58,44 +61,52 @@ class ImageResizeJob implements ShouldQueue
     /**
      * Выполнение задания
      *
-     * @param ImageProcessorService $imageProcessorService
+     * @param ImageManipulatorService $imageManipulator
+     * @param ImagePathGenerator $imagePathGenerator
+     * @param ImageStorageService $imageStorage
      * @return void
      *
      * @throws Throwable
      */
-    public function handle(ImageProcessorService $imageProcessorService): void
-    {
+    public function handle(
+        ImageManipulatorService $imageManipulator,
+        ImagePathGenerator $imagePathGenerator,
+        ImageStorageService $imageStorage
+    ): void {
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('resize', $this->toArray());
         $processedDto = [];
         Log::info('Процесс генерации разных разрешений');
         foreach ($this->imagesDto as $imageDto) {
-            $imageDto = $imageProcessorService->performResize($imageDto);
-            Log::info('Сохранение изображений после изменения размеров');
-            foreach ($imageDto->resized as $dimension => $image) {
-                $resizedImagePath = $imageProcessorService->generateImagePath(
+            $fullPath = $imagePathGenerator->getFullPath($imageDto->path);
+            $imageInterface = $imageManipulator->read($fullPath);
+            foreach (ImageSize::getAllDimensions() as $dimension) {
+                $resizedImageInterface = $imageManipulator->resize($imageInterface, $dimension[0], $dimension[1]);
+
+                $resizedImagePath = $imagePathGenerator->generatePath(
                     $imageDto->productId,
                     $imageDto->typeId,
                     $imageDto->name,
-                    explode('x', $dimension),
+                    $dimension,
                     $imageDto->ext,
                 );
-                $isSave = $imageProcessorService->saveImageToFilesystem(
-                    $imageProcessorService->getImageString($image),
+                $isSave = $imageStorage->store(
+                    $imageManipulator->getImageString($resizedImageInterface),
                     $resizedImagePath
                 );
                 if ($isSave) {
-                    $imageDto->resized[$dimension] = new ImageDto(
+                    $imageDto->resized[implode('x', $dimension)] = new ImageDto(
                         name: $imageDto->name,
                         path: $resizedImagePath,
                         typeId: $imageDto->typeId,
                         productId: $imageDto->productId,
                         ext: $imageDto->ext,
-                        size: $imageProcessorService->getFilesize($resizedImagePath),
-                        dimension: explode('x', $dimension),
+                        size: $imageStorage->size($resizedImagePath),
+                        dimension: $dimension,
                     );
                 }
             }
+
             $processedDto[] = $imageDto;
         }
 

@@ -13,39 +13,35 @@ use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Jobs\Images\ImageResizeJob;
 use App\Models\Images;
 use App\Models\ImagesProcessChain;
-use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Intervention\Image\Drivers\Imagick\Driver;
-use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use SplFileInfo;
 
 class ImageProcessorService
 {
-    /** @var ImagePathGenerator */
+    private ImageStorageService $imageStorage;
+
+    private ImageManipulatorService $imageManipulator;
+
     private ImagePathGenerator $imagePathGenerator;
 
-    /** @var ImageManager */
-    private ImageManager $manager;
-
-    /** @var Filesystem */
-    private Filesystem $disk;
-
     /**
-     * Конструктор сервиса
-     *
+     * @param ImageStorageService $imageStorage
+     * @param ImageManipulatorService $imageManipulator
      * @param ImagePathGenerator $imagePathGenerator
      */
-    public function __construct(ImagePathGenerator $imagePathGenerator)
-    {
+    public function __construct(
+        ImageStorageService $imageStorage,
+        ImageManipulatorService $imageManipulator,
+        ImagePathGenerator $imagePathGenerator
+    ) {
+        $this->imageStorage = $imageStorage;
+        $this->imageManipulator = $imageManipulator;
         $this->imagePathGenerator = $imagePathGenerator;
-        $this->manager = new ImageManager(new Driver());
-        $this->disk = Storage::disk('public');
     }
 
     /**
@@ -56,10 +52,9 @@ class ImageProcessorService
      */
     public function createImages(CreateImageRequestDTO $requestDTO): ImageResponseDTO
     {
-        // создаем новую цепочку заданий (вынести в отдельную функцию)
         $chain = ImagesProcessChain::createProcessingChain();
 
-        $imageResponseDto = $this->buildResponseDTO($requestDTO, $chain->id);
+        $imageResponseDto = $this->processAndStoreImage($requestDTO, $chain->id);
 
         ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chain->id);
 
@@ -74,8 +69,6 @@ class ImageProcessorService
      */
     public function updateImage(UpdateImageRequestDTO $requestDTO): ImageResponseDTO
     {
-        // создаем новую цепочку заданий (вынести в отдельную функцию)
-
         $chain = ImagesProcessChain::createProcessingChain();
 
         $images = $requestDTO->uuid ?
@@ -87,7 +80,7 @@ class ImageProcessorService
 
         $this->deleteImages($images);
 
-        $imageResponseDto = $this->buildResponseDTO($requestDTO, $chain->id);
+        $imageResponseDto = $this->processAndStoreImage($requestDTO, $chain->id);
 
         ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chain->id);
 
@@ -102,7 +95,7 @@ class ImageProcessorService
      * @param array $options
      * @return bool
      */
-    public function saveImageToFilesystem(UploadedFile|string $image, string $path, array $options = []): bool
+    /*public function saveImageToFilesystem(UploadedFile|string $image, string $path, array $options = []): bool
     {
         if ($image instanceof UploadedFile) {
             $dir = dirname($path);
@@ -112,7 +105,7 @@ class ImageProcessorService
         }
 
         return $this->disk->put($path, $image, $options);
-    }
+    }*/
 
     /**
      * Сохранение изображения в БД
@@ -120,7 +113,7 @@ class ImageProcessorService
      * @param array<string, int|string> $data
      * @return Images
      */
-    public function saveImageToDatabase(array $data): Images
+    /*public function saveImageToDatabase(array $data): Images
     {
         try {
             $image = DB::transaction(static function () use ($data) {
@@ -135,7 +128,7 @@ class ImageProcessorService
         }
 
         return $image;
-    }
+    }*/
 
     /**
      * Удаление изображений и связей
@@ -146,8 +139,9 @@ class ImageProcessorService
     public function deleteImages(array $images): void
     {
         foreach ($images as $image) {
-            $this->deleteImageFromDisk($image->productId, $image->typeId, $image->name);
-            $this->deleteImageFromDatabase($image);
+            $partialPath = $this->imagePathGenerator->getPartialPath($image->productId, $image->typeId);
+            $this->imageStorage->deleteAndPrune($partialPath, $image->name.'.'.$image->extension);
+            Images::deleteImage($image);
         }
     }
 
@@ -157,7 +151,7 @@ class ImageProcessorService
      * @param Images $image
      * @return void
      */
-    public function deleteImageFromDatabase(Images $image): void
+    /*public function deleteImageFromDatabase(Images $image): void
     {
         try {
             DB::transaction(static function () use ($image) {
@@ -168,7 +162,7 @@ class ImageProcessorService
             Log::error($e->getMessage());
             abort(400, 'Ошибка удаления изображения из базы данных');
         }
-    }
+    }*/
 
     /**
      * Удаление изображений из файловой системы
@@ -178,7 +172,7 @@ class ImageProcessorService
      * @param string $filename
      * @return void
      */
-    public function deleteImageFromDisk(string $productId, int $typeId, string $filename): void
+    /*public function deleteImageFromDisk(string $productId, int $typeId, string $filename): void
     {
         try {
             $partialPath = $this->imagePathGenerator->getPartialPath($productId, $typeId);
@@ -187,7 +181,7 @@ class ImageProcessorService
             Log::error($e->getMessage());
             abort(400, 'Ошибка удаления изображения из файловой системы');
         }
-    }
+    }*/
 
     /**
      * Рекурсивное удаление изображений и пустых каталогов
@@ -196,7 +190,7 @@ class ImageProcessorService
      * @param string $filename
      * @return bool
      */
-    public function deleteFilesAndPruneEmptyDirectories(string $partialPath, string $filename): bool
+    /*public function deleteFilesAndPruneEmptyDirectories(string $partialPath, string $filename): bool
     {
         // 1. Собираем полный путь. Безопаснее всего работать внутри storage_path()
         $baseSearchPath = $this->disk->path($partialPath);
@@ -243,26 +237,7 @@ class ImageProcessorService
         }
 
         return true;
-    }
-
-    /**
-     * Возвращает DTO изображения
-     *
-     * @param Images $image
-     * @return ImageDto
-     */
-    public function getImageDTO(Images $image): ImageDto
-    {
-        return new ImageDto(
-            name: $image->name,
-            path: $image->path,
-            typeId: $image->typeId,
-            productId: $image->productId,
-            ext: $image->extension,
-            size: $image->size,
-            dimension: $image->getArrayDimension(),
-        );
-    }
+    }*/
 
     /**
      * Создание изображений под разные размеры
@@ -271,7 +246,7 @@ class ImageProcessorService
      * @param array<int, int> $dimensions
      * @return ImageDto
      */
-    public function performResize(ImageDto $image, array $dimensions = []): ImageDto
+    /*public function performResize(ImageDto $image, array $dimensions = []): ImageDto
     {
         $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
         $dimensions = $dimensions ?: ImageSize::getAllDimensions();
@@ -282,7 +257,7 @@ class ImageProcessorService
         }
 
         return $image;
-    }
+    }*/
 
     /**
      * Оптимизация изображений нужным кодировщиком
@@ -291,32 +266,32 @@ class ImageProcessorService
      * @param int $quality
      * @return ImageDto
      */
-    public function performOptimization(ImageDto $image, int $quality = 70): ImageDto
-    {
-        // в дальнейшем можно добавить дополнительные фильтры для оптимизации
-        $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
-        /* $imagick = $sourceImage->core()->native(); */
-        match ($image->ext) {
-            'png' => /* $imagick->quantizeImage(256, 13, 0, false, false), */ $sourceImage->toPng(indexed: true),
-            // 'webp' => $sourceImage->toWebp(quality: $quality),
-            default => /* $imagick->setImageCompressionQuality($quality) */ $sourceImage->toJpeg(quality: $quality, progressive: true),
-        };
-        $image->optimized[$image->ext] = /* $imagick->getImageBlob(); */ $this->manager->read($sourceImage);
-
-        return $image;
-    }
+    //    public function performOptimization(ImageDto $image, int $quality = 70): ImageDto
+    //    {
+    //        // в дальнейшем можно добавить дополнительные фильтры для оптимизации
+    //        $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
+    //        /* $imagick = $sourceImage->core()->native(); */
+    //        match ($image->ext) {
+    //            'png' => /* $imagick->quantizeImage(256, 13, 0, false, false), */ $sourceImage->toPng(indexed: true),
+    //            // 'webp' => $sourceImage->toWebp(quality: $quality),
+    //            default => /* $imagick->setImageCompressionQuality($quality) */ $sourceImage->toJpeg(quality: $quality, progressive: true),
+    //        };
+    //        $image->optimized[$image->ext] = /* $imagick->getImageBlob(); */ $this->manager->read($sourceImage);
+    //
+    //        return $image;
+    //    }
 
     /**
      * Сохранение изображений в базу и файловую систему
      *
      * @param array<string, mixed> $imageData
-     * @param ImageInterface $image
-     * @return ImageDto|false
+     * @param string $image
+     * @return Images
      */
-    public function saveImage(array $imageData, ImageInterface $image): ImageDto|false
+    public function saveImage(array $imageData, string $image): Images
     {
-        if (!$imageData['path']) {
-            $savePath = $this->imagePathGenerator->generatePath(
+        if (empty($imageData['path'])) {
+            $savePath = $this->generateImagePath(
                 $imageData['productId'],
                 $imageData['typeId'],
                 $imageData['name'],
@@ -327,15 +302,18 @@ class ImageProcessorService
             $imageData['path'] = $savePath;
             $imageData['name'] = $name;
         }
-        if (!$this->saveImageToFilesystem($this->getImageString($image), $imageData['path'])) {
+        $this->imageStorage->store($image, $imageData['path']);
+        /*if (!$this->saveImageToFilesystem($this->getImageString($image), $imageData['path'])) {
             return false;
-        }
+        }*/
         $imageData['dimension'] = implode('x', $imageData['dimension']);
-        $imageModel = $this->saveImageToDatabase($imageData)->refresh();
+
+        return Images::saveImage($imageData);
+        // $imageModel = $this->saveImageToDatabase($imageData)->refresh();
 
         // $this->saveProductImage(['productId' => $imageData['productId'], 'imageId' => $imageModel->id, 'typeId' => $imageData['typeId']]);
 
-        return $this->getImageDTO($imageModel);
+        // return $this->getImageDTO($imageModel);
     }
 
     /**
@@ -344,14 +322,14 @@ class ImageProcessorService
      * @param ImageDto $image
      * @return ImageDto
      */
-    public function convertToWebp(ImageDto $image): ImageDto
+    /*public function convertToWebp(ImageDto $image): ImageDto
     {
         $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
         $convertedImage = clone $sourceImage;
         $image->converted['webp'] = $this->manager->read($convertedImage->toWebp());
 
         return $image;
-    }
+    }*/
 
     /**
      * Конвертация изображений в png-формат
@@ -359,14 +337,14 @@ class ImageProcessorService
      * @param ImageDto $image
      * @return ImageDto
      */
-    public function convertToPng(ImageDto $image): ImageDto
-    {
-        $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
-        $convertedImage = clone $sourceImage;
-        $image->converted['png'] = $this->manager->read($convertedImage->toPng());
+    /*    public function convertToPng(ImageDto $image): ImageDto
+        {
+            $sourceImage = $this->manager->read($this->imagePathGenerator->getFullPath($image->path));
+            $convertedImage = clone $sourceImage;
+            $image->converted['png'] = $this->manager->read($convertedImage->toPng());
 
-        return $image;
-    }
+            return $image;
+        }*/
 
     /**
      *
@@ -395,12 +373,12 @@ class ImageProcessorService
      * @param string $path
      * @return int
      */
-    public function getFilesize(string $path): int
+    /*public function getFilesize(string $path): int
     {
         return $this->disk->size($path);
-    }
+    }*/
 
-    public function buildResponseDTO(ImageRequestDTO $requestDTO, string $chainUuid): ImageResponseDTO
+    /*public function buildResponseDTO(ImageRequestDTO $requestDTO, string $chainUuid): ImageResponseDTO
     {
         $imageResponseDto = new ImageResponseDTO(
             uuid: $chainUuid,
@@ -430,36 +408,69 @@ class ImageProcessorService
         }
 
         return $imageResponseDto;
+    }*/
+
+    /**
+     * Обрабатывает, сохраняет и формирует DTO для ответа
+     *
+     * @param ImageRequestDTO $requestDTO
+     * @param string $chainId
+     * @return ImageResponseDTO
+     */
+    private function processAndStoreImage(ImageRequestDTO $requestDTO, string $chainId): ImageResponseDTO
+    {
+        $responseDto = new ImageResponseDTO(
+            uuid: $chainId,
+            productId: $requestDTO->productId,
+            typeId: $requestDTO->typeId,
+            images: []
+        );
+
+        foreach ($requestDTO->images as $uploadedFile) {
+            $imageInstance = $this->imageManipulator->read($uploadedFile);
+            $imageString = $this->imageManipulator->getImageString($imageInstance);
+
+            $imageData = [
+                'productId' => $requestDTO->productId,
+                'name' => pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME),
+                'dimension' => [$imageInstance->width(), $imageInstance->height()],
+                'size' => $uploadedFile->getSize(),
+                'extension' => $uploadedFile->getClientOriginalExtension(),
+            ];
+
+            // Если тип главный, сохраняем сначала оригинал
+            if (ImageType::TYPE_MAIN->code() === $requestDTO->typeId) {
+                $originalData = $imageData;
+                $originalData['typeId'] = ImageType::TYPE_ORIGINAL->code();
+                $this->saveImage($originalData, $imageString);
+            }
+
+            // Сохраняем главный файл (или не главный, если тип другой)
+            $imageData['typeId'] = $requestDTO->typeId;
+            $imageModel = $this->saveImage($imageData, $imageString);
+
+            $responseDto->images[] = $this->buildImageDto($imageModel);
+        }
+
+        return $responseDto;
     }
 
     /**
-     * Получение формата изображения
+     * Сборка DTO из модели
      *
-     * @param ImageInterface $image
-     * @return string
+     * @param Images $image
+     * @return ImageDto
      */
-    private function getImageExtension(ImageInterface $image): string
+    private function buildImageDto(Images $image): ImageDto
     {
-        $mimeType = $image->origin()->mediaType();
-
-        return match ($mimeType) {
-            'image/webp' => 'webp',
-            default => 'jpg'
-        };
-    }
-
-    /**
-     * Возвращает ресурс в зависимости от формата
-     *
-     * @param ImageInterface $image
-     * @return string
-     */
-    public function getImageString(ImageInterface $image): string
-    {
-        return match ($this->getImageExtension($image)) {
-            'webp' => $image->toWebp()->toString(),
-            'png' => $image->toPng()->toString(),
-            default => $image->toJpeg()->toString()
-        };
+        return new ImageDto(
+            name: $image->name,
+            path: $image->path,
+            typeId: $image->typeId,
+            productId: $image->productId,
+            ext: $image->extension,
+            size: $image->size,
+            dimension: $image->getArrayDimension(),
+        );
     }
 }
