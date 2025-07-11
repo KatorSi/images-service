@@ -123,8 +123,9 @@ class ImageProcessorService
             $imageData['path'] = $savePath;
             $imageData['name'] = $name;
         }
-        $this->imageStorage->store($image, $imageData['path']);
+        $size = $this->imageStorage->store($image, $imageData['path']);
 
+        $imageData['size'] = $size;
         $imageData['dimension'] = implode('x', $imageData['dimension']);
 
         return Images::saveImage($imageData);
@@ -171,12 +172,23 @@ class ImageProcessorService
             $imageInstance = $this->imageManipulator->read($uploadedFile);
             $imageString = $this->imageManipulator->getImageString($imageInstance);
 
+            $dimension = [$imageInstance->width(), $imageInstance->height()];
+
+            $ext = $this->imageManipulator->getImageExtension($imageInstance);
+
+            $imagePath = $this->imagePathGenerator->generatePath(
+                $requestDTO->productId,
+                $requestDTO->typeId,
+                $requestDTO->name,
+                $dimension,
+                $ext,
+            );
             $imageData = [
                 'productId' => $requestDTO->productId,
-                'name' => pathinfo($uploadedFile->getClientOriginalName(), PATHINFO_FILENAME),
-                'dimension' => [$imageInstance->width(), $imageInstance->height()],
-                'size' => $uploadedFile->getSize(),
-                'extension' => $uploadedFile->getClientOriginalExtension(),
+                'name' => pathinfo($imagePath, PATHINFO_FILENAME),
+                'path' => $imagePath,
+                'dimension' => $dimension,
+                'extension' => $ext,
             ];
 
             // Если тип главный, сохраняем сначала оригинал

@@ -3,7 +3,10 @@
 namespace App\Http\v1\Jobs\Images;
 
 use App\Http\v1\Dto\Images\ImageDto;
+use App\Http\v1\Helpers\ImagePathGenerator;
+use App\Http\v1\Services\ImageManipulatorService;
 use App\Http\v1\Services\ImageProcessorService;
+use App\Http\v1\Services\ImageStorageService;
 use App\Traits\TrackChainTrait;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,6 +41,9 @@ class ImageConvertToPngJob implements ShouldQueue
     /** @var string Идентификатор товара */
     protected string $productId;
 
+    /** @var string Формат конвертации */
+    protected string $format = 'png';
+
     /**
      * Конструктор задания
      *
@@ -58,44 +64,45 @@ class ImageConvertToPngJob implements ShouldQueue
     /**
      * Выполнение задания
      *
-     * @param ImageProcessorService $imageProcessorService
+     * @param ImageManipulatorService $imageManipulator
+     * @param ImagePathGenerator $imagePathGenerator
+     * @param ImageStorageService $imageStorage
      * @return void
      *
      * @throws Throwable
      */
-    public function handle(ImageProcessorService $imageProcessorService): void
-    {
+    public function handle(
+        ImageManipulatorService $imageManipulator,
+        ImagePathGenerator $imagePathGenerator,
+        ImageStorageService $imageStorage
+    ): void {
         $processedDto = [];
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('convertToPng', $this->toArray());
-        Log::info('Процесс генерации изображений в формат png');
+        Log::info('Процесс генерации изображений в формат '.$this->format);
         foreach ($this->imagesDto as $imageDto) {
             $imagesToConvert = $imageDto->resized ?: [$imageDto];
             $convertedDto = [];
             foreach ($imagesToConvert as $image) {
-                $imageProcessorService->convertToPng($imageDto);
-                Log::info('Сохранение изображения после изменения формата');
-                $convertedImagePath = $imageProcessorService->generateImagePath(
-                    $image->productId,
-                    $image->typeId,
-                    $image->name,
-                    $image->dimension,
-                    'png'
-                );
+                $fullPath = $imagePathGenerator->getFullPath($image->path);
+                $imageInterface = $imageManipulator->read($fullPath);
+                $imageConvertInterface = $imageManipulator->convertToPng($imageInterface);
 
-                $isSave = $imageProcessorService->saveImageToFilesystem(
-                    $imageProcessorService->getImageString($imageDto->converted['png']),
+                $convertedImagePath = $imagePathGenerator->changeExtensionPath($image->path, $this->format);
+
+                $isSave = $imageStorage->store(
+                    $imageManipulator->getImageString($imageConvertInterface),
                     $convertedImagePath
                 );
 
                 if ($isSave) {
-                    $convertedDto[] = new ImageDto(
-                        name: $image->name,
+                    $convertedDto = new ImageDto(
+                        name: $imageDto->name,
                         path: $convertedImagePath,
-                        typeId: $image->typeId,
-                        productId: $image->productId,
+                        typeId: $imageDto->typeId,
+                        productId: $imageDto->productId,
                         ext: 'png',
-                        size: $imageProcessorService->getFilesize($convertedImagePath),
+                        size: $imageStorage->size($convertedImagePath),
                         dimension: $image->dimension,
                     );
                 }

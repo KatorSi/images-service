@@ -3,7 +3,6 @@
 namespace App\Http\v1\Services;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use SplFileInfo;
@@ -17,16 +16,21 @@ class ImageStorageService
         $this->disk = Storage::disk('public');
     }
 
-    public function store(string $image, string $path, array $options = []): bool
+    /**
+     * Сохраняет файл и возвращает размер
+     *
+     * @param string $image
+     * @param string $path
+     * @param array $options
+     * @return int|false
+     */
+    public function store(string $image, string $path, array $options = []): int|false
     {
-        /*if ($image instanceof UploadedFile) {
-            $dir = dirname($path);
-            $filename = basename($path);
+        if (!$this->disk->put($path, $image, $options)) {
+            return false;
+        }
 
-            return $this->disk->putFileAs($dir, $image, $filename, $options);
-        }*/
-
-        return $this->disk->put($path, $image, $options);
+        return $this->disk->size($path);
     }
 
     /**

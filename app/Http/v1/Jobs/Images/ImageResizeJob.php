@@ -83,12 +83,10 @@ class ImageResizeJob implements ShouldQueue
             foreach (ImageSize::getAllDimensions() as $dimension) {
                 $resizedImageInterface = $imageManipulator->resize($imageInterface, $dimension[0], $dimension[1]);
 
-                $resizedImagePath = $imagePathGenerator->generatePath(
-                    $imageDto->productId,
-                    $imageDto->typeId,
-                    $imageDto->name,
+                $resizedImagePath = $imagePathGenerator->changeDimensionPath(
+                    $imageDto->path,
+                    $imageDto->dimension,
                     $dimension,
-                    $imageDto->ext,
                 );
                 $isSave = $imageStorage->store(
                     $imageManipulator->getImageString($resizedImageInterface),

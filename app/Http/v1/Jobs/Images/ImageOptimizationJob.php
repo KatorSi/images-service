@@ -3,7 +3,9 @@
 namespace App\Http\v1\Jobs\Images;
 
 use App\Http\v1\Dto\Images\ImageDto;
-use App\Http\v1\Services\ImageProcessorService;
+use App\Http\v1\Helpers\ImagePathGenerator;
+use App\Http\v1\Services\ImageManipulatorService;
+use App\Http\v1\Services\ImageStorageService;
 use App\Traits\TrackChainTrait;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -57,14 +59,18 @@ class ImageOptimizationJob implements ShouldQueue
     /**
      * Выполнение задания
      *
-     * @param ImageProcessorService $imageProcessorService
+     * @param ImageManipulatorService $imageManipulator
+     * @param ImagePathGenerator $imagePathGenerator
+     * @param ImageStorageService $imageStorage
      * @return void
      *
      * @throws Throwable
      */
-    public function handle(ImageProcessorService $imageProcessorService): void
-    {
-        // если будут пустые imageDto->resized и imageDto->converted, то оптимизировать сам imageDto
+    public function handle(
+        ImageManipulatorService $imageManipulator,
+        ImagePathGenerator $imagePathGenerator,
+        ImageStorageService $imageStorage
+    ): void {
         Log::info('Выполнение задания: '.$this->uuid);
 
         $this->updateChainStep('optimization', $this->toArray());
@@ -77,20 +83,13 @@ class ImageOptimizationJob implements ShouldQueue
             }
             $optimizedDto = [];
             foreach ($forOptimized as $image) {
-                $imageProcessorService->performOptimization($image);
+                $fullPath = $imagePathGenerator->getFullPath($image->path);
+                $imageInterface = $imageManipulator->read($fullPath);
 
-                Log::info('Сохранение изображения после изменения формата');
-                /*$optimizedImagePath = $imageProcessorService->generateImagePath(
-                    $image->productId,
-                    $image->typeId,
-                    $image->name,
-                    $image->dimension,
-                    $image->ext,
-                );*/
+                $imageOptimized = $imageManipulator->optimize($imageInterface);
 
-                $isSave = $imageProcessorService->saveImageToFilesystem(
-                    $imageProcessorService->getImageString($image->optimized[$image->ext]),
-                    // $image->optimized[$image->ext],
+                $isSave = $imageStorage->store(
+                    $imageManipulator->getImageString($imageOptimized),
                     $image->path
                 );
 
@@ -101,7 +100,7 @@ class ImageOptimizationJob implements ShouldQueue
                         typeId: $image->typeId,
                         productId: $image->productId,
                         ext: $image->ext,
-                        size: $imageProcessorService->getFilesize($image->path),
+                        size: $imageStorage->size($image->path),
                         dimension: $image->dimension,
                     );
                 }

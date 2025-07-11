@@ -44,15 +44,16 @@ class ImageManipulatorService
      *
      * @param ImageInterface $image
      * @param int $quality
-     * @return EncodedImageInterface
+     * @return ImageInterface
      */
-    public function optimize(ImageInterface $image, int $quality = 70): EncodedImageInterface
+    public function optimize(ImageInterface $image, int $quality = 70): ImageInterface
     {
         $ext = $this->getImageExtension($image);
-        return match ($ext) {
+        $encodedImage = match ($ext) {
             'png' => $image->toPng(indexed: true),
             default => $image->toJpeg(quality: $quality, progressive: true),
         };
+        return $this->read($encodedImage);
     }
 
     /**
@@ -60,11 +61,11 @@ class ImageManipulatorService
      *
      * @param ImageInterface $image
      * @param int $quality
-     * @return EncodedImageInterface
+     * @return ImageInterface
      */
-    public function convertToWebp(ImageInterface $image, int $quality = 70): EncodedImageInterface
+    public function convertToWebp(ImageInterface $image, int $quality = 70): ImageInterface
     {
-        return (clone $image)->toWebp(quality: $quality);
+        return $this->read((clone $image)->toWebp(quality: $quality));
     }
 
     /**
@@ -72,11 +73,11 @@ class ImageManipulatorService
      *
      * @param ImageInterface $image
      * @param int $quality
-     * @return EncodedImageInterface
+     * @return ImageInterface
      */
-    public function convertToPng(ImageInterface $image, int $quality = 70): EncodedImageInterface
+    public function convertToPng(ImageInterface $image, int $quality = 70): ImageInterface
     {
-        return (clone $image)->toPng(quality: $quality);
+        return $this->read((clone $image)->toPng(quality: $quality));
     }
 
     /**

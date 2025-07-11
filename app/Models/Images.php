@@ -92,7 +92,7 @@ class Images extends BaseModel
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Products::class, 'productId', 'id');
+        return $this->belongsTo(Products::class, 'product_id');
     }
 
     /**
@@ -127,8 +127,9 @@ class Images extends BaseModel
     {
         try {
             $image = DB::transaction(static function () use ($data) {
-                $image = Images::create($data);
+                $image = new Images($data);
                 $image->product()->associate($image->productId);
+                $image->save();
 
                 return $image;
             });

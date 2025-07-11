@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use OpenApi\Attributes as OA;
@@ -144,6 +145,12 @@ class Products extends BaseModel
      */
     public function images(): HasMany
     {
-        return $this->hasMany(Images::class, 'productId');
+        return $this->hasMany(Images::class, 'product_id');
+        /*return $this->belongsToMany(
+            Images::class,
+            'products_images',
+            'product_id',
+            'image_id'
+        );*/
     }
 }

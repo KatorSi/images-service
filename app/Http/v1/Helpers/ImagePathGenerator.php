@@ -3,6 +3,7 @@
 namespace App\Http\v1\Helpers;
 
 use App\Http\v1\Enums\ImageType;
+use App\Models\Products;
 use App\Models\ProductsImages;
 use Illuminate\Support\Facades\Storage;
 
@@ -82,14 +83,32 @@ class ImagePathGenerator
     }
 
     /**
-     * Генерация пути для изображения в формате *.webp
+     * Изменение формата файла в пути
      *
      * @param string $originalPath
+     * @param string $extension
      * @return string
      */
-    public function generateWebpPath(string $originalPath): string
+    public function changeExtensionPath(string $originalPath, string $extension): string
     {
-        return preg_replace('/\.(jpg|jpeg|png)$/i', '.webp', $originalPath);
+        $originalExtension = pathinfo($originalPath, PATHINFO_EXTENSION);
+        return str_replace($originalExtension, $extension, $originalPath);
+        // return preg_replace('/\.(jpg|jpeg|png)$/i', '.webp', $originalPath);
+    }
+
+    /**
+     * Изменение размера в пути к файлу
+     *
+     * @param string $originalPath
+     * @param array $oldDim
+     * @param array $newDim
+     * @return string
+     */
+    public function changeDimensionPath(string $originalPath, array $oldDim, array $newDim): string
+    {
+        $oldDim = implode('x', $oldDim);
+        $newDim = implode('x', $newDim);
+        return str_replace($oldDim, $newDim, $originalPath);
     }
 
     /**
@@ -101,9 +120,11 @@ class ImagePathGenerator
      */
     public function getNextImageNumber(string $uuid, int $typeId): int
     {
-        $existingImages = ProductsImages::query()->where('productId', $uuid)
-            ->where('typeId', $typeId)
-            ->count();
+        $existingImages = Products::query()->findOrFail($uuid)->images()->where('typeId', $typeId)->count();
+
+        /*ProductsImages::query()->where('productId', $uuid)
+        ->where('typeId', $typeId)
+        ->count();*/
 
         return ++$existingImages;
     }
