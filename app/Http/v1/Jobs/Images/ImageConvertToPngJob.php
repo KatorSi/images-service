@@ -5,41 +5,15 @@ namespace App\Http\v1\Jobs\Images;
 use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Services\ImageManipulatorService;
-use App\Http\v1\Services\ImageProcessorService;
 use App\Http\v1\Services\ImageStorageService;
-use App\Traits\TrackChainTrait;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
-class ImageConvertToPngJob implements ShouldQueue
+class ImageConvertToPngJob extends BaseImageJob
 {
-    use Dispatchable;
-    use InteractsWithQueue;
-    use Queueable;
-    use TrackChainTrait;
-
-    /** @var array<int, ImageDto> массив с DTO изображений */
-    protected array $imagesDto;
-
     /** @var string Название очереди */
     public string $queueName = 'image_convert_to_png';
-
-    /** @var int Количество попыток */
-    protected int $tries = 3;
-
-    /** @var string Идентификатор задания */
-    protected string $uuid;
-
-    /** @var string|null Идентификатор цепочки заданий */
-    protected ?string $chainUuid;
-
-    /** @var string Идентификатор товара */
-    protected string $productId;
 
     /** @var string Формат конвертации */
     protected string $format = 'png';
@@ -54,10 +28,7 @@ class ImageConvertToPngJob implements ShouldQueue
      */
     public function __construct(array $imagesDto, string $uuid, string $productId, ?string $chainUuid = null)
     {
-        $this->imagesDto = $imagesDto;
-        $this->uuid = $uuid;
-        $this->productId = $productId;
-        $this->chainUuid = $chainUuid;
+        parent::__construct($imagesDto, $uuid, $productId, $chainUuid);
         $this->queue = $this->queueName;
     }
 
@@ -73,9 +44,11 @@ class ImageConvertToPngJob implements ShouldQueue
      */
     public function handle(
         ImageManipulatorService $imageManipulator,
-        ImagePathGenerator $imagePathGenerator,
-        ImageStorageService $imageStorage
+        ImageStorageService $imageStorage,
+        ImagePathGenerator $imagePathGenerator
     ): void {
+        parent::handle($imageManipulator, $imageStorage, $imagePathGenerator);
+
         $processedDto = [];
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('convertToPng', $this->toArray());
@@ -84,25 +57,21 @@ class ImageConvertToPngJob implements ShouldQueue
             $imagesToConvert = $imageDto->resized ?: [$imageDto];
             $convertedDto = [];
             foreach ($imagesToConvert as $image) {
-                $fullPath = $imagePathGenerator->getFullPath($image->path);
-                $imageInterface = $imageManipulator->read($fullPath);
-                $imageConvertInterface = $imageManipulator->convertToPng($imageInterface);
+                $imageInterface = $this->getImageInterface($image->path);
+                $imageConvertedInterface = $this->convertToPng($imageInterface);
 
-                $convertedImagePath = $imagePathGenerator->changeExtensionPath($image->path, $this->format);
+                $imageConvertedPath = $this->changeExtensionPath($image->path, $this->format);
 
-                $isSave = $imageStorage->store(
-                    $imageManipulator->getImageString($imageConvertInterface),
-                    $convertedImagePath
-                );
+                $isSave = $this->storeImage($imageConvertedPath, $imageConvertedInterface);
 
                 if ($isSave) {
                     $convertedDto = new ImageDto(
                         name: $imageDto->name,
-                        path: $convertedImagePath,
+                        path: $imageConvertedPath,
                         typeId: $imageDto->typeId,
                         productId: $imageDto->productId,
                         ext: 'png',
-                        size: $imageStorage->size($convertedImagePath),
+                        size: $this->size($imageConvertedPath),
                         dimension: $image->dimension,
                     );
                 }

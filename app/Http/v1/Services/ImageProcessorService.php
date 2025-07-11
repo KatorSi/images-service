@@ -47,16 +47,16 @@ class ImageProcessorService
     /**
      * Запуск заданий на создание изображений
      *
-     * @param CreateImageRequestDTO $requestDTO
+     * @param CreateImageRequestDTO $requestDto
      * @return ImageResponseDTO
      */
-    public function createImages(CreateImageRequestDTO $requestDTO): ImageResponseDTO
+    public function createImages(CreateImageRequestDTO $requestDto): ImageResponseDTO
     {
         $chain = ImagesProcessChain::createProcessingChain();
 
-        $imageResponseDto = $this->processAndStoreImage($requestDTO, $chain->id);
+        $imageResponseDto = $this->processAndStoreImage($requestDto, $chain->id);
 
-        ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDTO->productId, $chain->id);
+        ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDto->productId, $chain->id);
 
         return $imageResponseDto;
     }

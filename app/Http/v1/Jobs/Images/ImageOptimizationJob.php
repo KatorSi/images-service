@@ -6,38 +6,13 @@ use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Services\ImageManipulatorService;
 use App\Http\v1\Services\ImageStorageService;
-use App\Traits\TrackChainTrait;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
-class ImageOptimizationJob implements ShouldQueue
+class ImageOptimizationJob extends BaseImageJob
 {
-    use Dispatchable;
-    use InteractsWithQueue;
-    use Queueable;
-    use TrackChainTrait;
-
-    /** @var array<int, ImageDto> массив с DTO изображений */
-    protected array $imagesDto;
-
     /** @var string Название очереди */
     public string $queueName = 'image_optimization';
-
-    /** @var int Количество попыток */
-    protected int $tries = 3;
-
-    /** @var string Идентификатор задания */
-    protected string $uuid;
-
-    /** @var string|null Идентификатор цепочки заданий */
-    protected ?string $chainUuid;
-
-    /** @var string Идентификатор товара */
-    protected string $productId;
 
     /**
      * Конструктор задания
@@ -49,10 +24,8 @@ class ImageOptimizationJob implements ShouldQueue
      */
     public function __construct(array $imagesDto, string $uuid, string $productId, ?string $chainUuid = null)
     {
-        $this->imagesDto = $imagesDto;
-        $this->uuid = $uuid;
-        $this->productId = $productId;
-        $this->chainUuid = $chainUuid;
+        parent::__construct($imagesDto, $uuid, $productId);
+
         $this->queue = $this->queueName;
     }
 
@@ -60,19 +33,20 @@ class ImageOptimizationJob implements ShouldQueue
      * Выполнение задания
      *
      * @param ImageManipulatorService $imageManipulator
-     * @param ImagePathGenerator $imagePathGenerator
      * @param ImageStorageService $imageStorage
+     * @param ImagePathGenerator $imagePathGenerator
      * @return void
      *
      * @throws Throwable
      */
     public function handle(
         ImageManipulatorService $imageManipulator,
-        ImagePathGenerator $imagePathGenerator,
-        ImageStorageService $imageStorage
+        ImageStorageService $imageStorage,
+        ImagePathGenerator $imagePathGenerator
     ): void {
-        Log::info('Выполнение задания: '.$this->uuid);
+        parent::handle($imageManipulator, $imageStorage, $imagePathGenerator);
 
+        Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('optimization', $this->toArray());
 
         Log::info('Процесс оптимизации изображений');
@@ -83,16 +57,10 @@ class ImageOptimizationJob implements ShouldQueue
             }
             $optimizedDto = [];
             foreach ($forOptimized as $image) {
-                $fullPath = $imagePathGenerator->getFullPath($image->path);
-                $imageInterface = $imageManipulator->read($fullPath);
+                $imageInterface = $this->getImageInterface($image->path);
+                $imageOptimized = $this->optimize($imageInterface);
 
-                $imageOptimized = $imageManipulator->optimize($imageInterface);
-
-                $isSave = $imageStorage->store(
-                    $imageManipulator->getImageString($imageOptimized),
-                    $image->path
-                );
-
+                $isSave = $this->storeImage($image->path, $imageOptimized);
                 if ($isSave) {
                     $optimizedDto[$image->ext][] = new ImageDto(
                         name: $image->name,
@@ -100,7 +68,7 @@ class ImageOptimizationJob implements ShouldQueue
                         typeId: $image->typeId,
                         productId: $image->productId,
                         ext: $image->ext,
-                        size: $imageStorage->size($image->path),
+                        size: $this->size($image->path),
                         dimension: $image->dimension,
                     );
                 }

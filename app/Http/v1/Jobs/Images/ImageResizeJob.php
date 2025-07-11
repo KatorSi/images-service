@@ -9,37 +9,21 @@ use App\Http\v1\Services\ImageManipulatorService;
 use App\Http\v1\Services\ImageStorageService;
 use App\Traits\TrackChainTrait;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
-class ImageResizeJob implements ShouldQueue
+class ImageResizeJob extends BaseImageJob
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use TrackChainTrait;
 
-    /** @var array<int, ImageDto> DTO изображения */
-    protected array $imagesDto;
-
     /** @var string Название очереди */
     public string $queueName = 'image_resize';
-
-    /** @var int Количество попыток */
-    protected int $tries = 3;
-
-    /** @var string Идентификатор задания */
-    protected string $uuid;
-
-    /** @var string|null Идентификатор цепочки заданий */
-    protected ?string $chainUuid;
-
-    /** @var string Идентификатор товара */
-    protected string $productId;
 
     /**
      * Конструктор задания
@@ -51,10 +35,8 @@ class ImageResizeJob implements ShouldQueue
      */
     public function __construct(array $imagesDto, string $uuid, string $productId, ?string $chainUuid = null)
     {
-        $this->imagesDto = $imagesDto;
-        $this->uuid = $uuid;
-        $this->chainUuid = $chainUuid;
-        $this->productId = $productId;
+        parent::__construct($imagesDto, $uuid, $productId, $chainUuid);
+
         $this->queue = $this->queueName;
     }
 
@@ -62,36 +44,35 @@ class ImageResizeJob implements ShouldQueue
      * Выполнение задания
      *
      * @param ImageManipulatorService $imageManipulator
-     * @param ImagePathGenerator $imagePathGenerator
      * @param ImageStorageService $imageStorage
+     * @param ImagePathGenerator $imagePathGenerator
      * @return void
      *
      * @throws Throwable
      */
     public function handle(
         ImageManipulatorService $imageManipulator,
-        ImagePathGenerator $imagePathGenerator,
-        ImageStorageService $imageStorage
+        ImageStorageService $imageStorage,
+        ImagePathGenerator $imagePathGenerator
     ): void {
+        parent::handle($imageManipulator, $imageStorage, $imagePathGenerator);
+
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('resize', $this->toArray());
         $processedDto = [];
         Log::info('Процесс генерации разных разрешений');
         foreach ($this->imagesDto as $imageDto) {
-            $fullPath = $imagePathGenerator->getFullPath($imageDto->path);
-            $imageInterface = $imageManipulator->read($fullPath);
+            $imageInterface = $this->getImageInterface($imageDto->path);
             foreach (ImageSize::getAllDimensions() as $dimension) {
-                $resizedImageInterface = $imageManipulator->resize($imageInterface, $dimension[0], $dimension[1]);
+                $resizedImageInterface = $this->resize($imageInterface, $dimension[0], $dimension[1]);
 
-                $resizedImagePath = $imagePathGenerator->changeDimensionPath(
+                $resizedImagePath = $this->changeDimensionPath(
                     $imageDto->path,
                     $imageDto->dimension,
                     $dimension,
                 );
-                $isSave = $imageStorage->store(
-                    $imageManipulator->getImageString($resizedImageInterface),
-                    $resizedImagePath
-                );
+
+                $isSave = $this->storeImage($resizedImagePath, $resizedImageInterface);
                 if ($isSave) {
                     $imageDto->resized[implode('x', $dimension)] = new ImageDto(
                         name: $imageDto->name,
@@ -99,7 +80,7 @@ class ImageResizeJob implements ShouldQueue
                         typeId: $imageDto->typeId,
                         productId: $imageDto->productId,
                         ext: $imageDto->ext,
-                        size: $imageStorage->size($resizedImagePath),
+                        size: $this->size($resizedImagePath),
                         dimension: $dimension,
                     );
                 }
@@ -111,34 +92,5 @@ class ImageResizeJob implements ShouldQueue
         if ($this->chainUuid) {
             ImageConvertToWebpJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
         }
-    }
-
-    /**
-     * Данные задания в массиве
-     *
-     * @return array<string, int|string>
-     */
-    public function toArray(): array
-    {
-        return [
-            'uuid' => $this->uuid,
-            'product_id' => $this->productId,
-            'chain_id' => $this->chainUuid,
-            'queueName' => $this->queueName,
-        ];
-    }
-
-    /**
-     * Обработка ошибочного завершения задания
-     *
-     * @param Throwable $exception
-     * @return void
-     *
-     * @throws Throwable
-     */
-    public function failed(Throwable $exception): void
-    {
-        $this->markChainFailed('resize', $exception->getMessage().'\n'.$exception->getTraceAsString());
-        // мб нужна компенсация процесса
     }
 }
