@@ -11,6 +11,9 @@ use OpenApi\Attributes as OA;
 )]
 class ImagesRequest extends FormRequest
 {
+    /** @var int */
+    public int $maxSizeKb = 5120;
+
     #[OA\Property(
         property: 'name',
         description: 'Название',

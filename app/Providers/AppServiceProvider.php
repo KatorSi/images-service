@@ -25,7 +25,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(ImagePathGenerator::class, static function () {
-            return new ImagePathGenerator();
+            return new ImagePathGenerator(
+                new ImageStorageService()
+            );
         });
 
         $this->app->singleton(ProductsService::class, static function () {

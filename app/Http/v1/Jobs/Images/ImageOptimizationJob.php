@@ -52,6 +52,7 @@ class ImageOptimizationJob extends BaseImageJob
         Log::info('Процесс оптимизации изображений');
         foreach ($this->imagesDto as $imageDto) {
             $forOptimized = collect($imageDto->converted)->flatten()->merge(collect($imageDto->resized)->flatten());
+            // dd($imageDto->converted);
             if (empty($forOptimized)) {
                 $forOptimized[] = $imageDto;
             }

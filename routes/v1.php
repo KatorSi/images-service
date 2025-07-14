@@ -13,9 +13,11 @@ Route::controller(ProductsController::class)->group(function () {
 });
 
 Route::controller(ImagesController::class)->group(function () {
-    Route::get('images/{id}', 'get');
+    Route::get('images/{uuid}', 'get');
     Route::post('images', 'create');
     Route::patch('images/{uuid}', 'update');
+    // Route::put('images/{uuid}', 'update');
+    // Route::post('images/{uuid}', 'update');
     Route::put('images/{type}', 'updateAll');
     Route::delete('images/{id}', 'delete');
 });

@@ -30,7 +30,7 @@ use OpenApi\Attributes as OA;
 class Images extends BaseModel
 {
     #[OA\Property(
-        property: 'id',
+        property: 'uuid',
         description: 'Идентификатор изображения',
         type: 'uuid',
         example: '01970c53-96e3-72a4-b12f-6e258439321f'
@@ -86,6 +86,9 @@ class Images extends BaseModel
 
     /** Таблица в БД */
     protected $table = 'images';
+
+    /** Первичный ключ */
+    protected $primaryKey = 'uuid';
 
     /** @var array<int, string> */
     public $guarded = [];

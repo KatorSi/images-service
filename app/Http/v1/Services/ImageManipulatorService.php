@@ -50,6 +50,7 @@ class ImageManipulatorService
         $ext = $this->getImageExtension($image);
         $encodedImage = match ($ext) {
             'png' => $image->toPng(indexed: true),
+            'webp' => $image->toWebp(quality: $quality),
             default => $image->toJpeg(quality: $quality, progressive: true),
         };
         return $this->read($encodedImage);
@@ -59,24 +60,22 @@ class ImageManipulatorService
      * Конвертирует изображение в WebP
      *
      * @param ImageInterface $image
-     * @param int $quality
      * @return ImageInterface
      */
-    public function convertToWebp(ImageInterface $image, int $quality = 70): ImageInterface
+    public function convertToWebp(ImageInterface $image): ImageInterface
     {
-        return $this->read((clone $image)->toWebp(quality: $quality));
+        return $this->read((clone $image)->toWebp());
     }
 
     /**
      * Конвертирует изображение в Png
      *
      * @param ImageInterface $image
-     * @param int $quality
      * @return ImageInterface
      */
-    public function convertToPng(ImageInterface $image, int $quality = 70): ImageInterface
+    public function convertToPng(ImageInterface $image): ImageInterface
     {
-        return $this->read((clone $image)->toPng(quality: $quality));
+        return $this->read((clone $image)->toPng());
     }
 
     /**

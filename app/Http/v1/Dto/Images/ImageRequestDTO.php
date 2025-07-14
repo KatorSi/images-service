@@ -9,7 +9,6 @@ class ImageRequestDTO
     public string $name;
 
     public int $typeId;
-    public string $method;
 
     public string $productId;
 

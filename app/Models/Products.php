@@ -114,6 +114,9 @@ class Products extends BaseModel
      */
     protected $table = 'products';
 
+    /** Первичный ключ */
+    protected $primaryKey = 'uuid';
+
     /** @var array<int, string> */
     protected $fillable = [
         'name',

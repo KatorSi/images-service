@@ -231,7 +231,7 @@ class ProductsController extends Controller
                     example: [
                         'success' => false,
                         'code' => Response::HTTP_NOT_FOUND,
-                        'message' => 'Товар не найден'
+                        'message' => 'Товар не найден',
                     ]
                 )
             ),

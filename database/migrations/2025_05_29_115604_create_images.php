@@ -12,7 +12,7 @@ return new class() extends Migration
     public function up(): void
     {
         Schema::create('images', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->uuid()->primary();
             $table->string('name');
             $table->integer('type_id');
             $table->uuid('product_id');
@@ -25,12 +25,12 @@ return new class() extends Migration
             $table->bigInteger('deleted_at')->nullable();
 
             $table->foreign('type_id')
-                ->references('id')
+                ->references('uuid')
                 ->on('image_types')
                 ->onUpdate('cascade')
                 ->onDelete('cascade');
             $table->foreign('product_id')
-                ->references('id')
+                ->references('uuid')
                 ->on('products')
                 ->onUpdate('cascade')
                 ->onDelete('cascade');

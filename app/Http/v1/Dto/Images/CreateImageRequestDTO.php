@@ -14,15 +14,6 @@ use Illuminate\Http\UploadedFile;
  */
 final class CreateImageRequestDTO extends ImageRequestDTO
 {
-    public string $name; // можно найти в базе по productId убрать
-
-    public int $typeId; // вся движуха идет или по typeId (тогда удаляются/заменяются все)
-    public string $method; // метод запроса (POST, PUT, PATCH, DELETE)
-
-    public string $productId;
-
-    public array $images;
-
     /**
      * Конструктор класса DTO
      *
@@ -31,7 +22,7 @@ final class CreateImageRequestDTO extends ImageRequestDTO
      * @param int $typeId
      * @param array<int, UploadedFile|string> $images
      */
-    public function __construct(
+    /*public function __construct(
         string $name,
         string $productId,
         int $typeId,
@@ -41,20 +32,5 @@ final class CreateImageRequestDTO extends ImageRequestDTO
         $this->typeId = $typeId;
         $this->productId = $productId;
         $this->images = $images;
-    }
-
-    /**
-     * Синоним для jsonSerialize
-     *
-     * @return array<string, int|string>
-     */
-    public function toArray(): array
-    {
-        return [
-            'name' => $this->name,
-            'productId' => $this->productId,
-            'typeId' => $this->typeId,
-            'images' => $this->images,
-        ];
-    }
+    }*/
 }

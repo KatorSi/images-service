@@ -3,6 +3,8 @@
 namespace App\Http\v1\Controllers;
 
 use App\Http\v1\Requests\Images\CreateImagesRequest;
+use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
+use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
 use App\Http\v1\Requests\Images\UpdateImagesRequest;
 use App\Http\v1\Resources\Images\ImagesProcessJobResource;
 use App\Http\v1\Resources\Images\ImagesResource;
@@ -45,10 +47,10 @@ class ImagesController extends Controller
      * Метод обновления конкретного изображения
      *
      * @param string $uuid
-     * @param UpdateImagesRequest $request
+     * @param UpdateImageByIdRequest $request
      * @return Response
      */
-    public function update(string $uuid, UpdateImagesRequest $request): Response
+    public function update(string $uuid, UpdateImageByIdRequest $request): Response
     {
         return new Response(
             new ImagesProcessJobResource($this->imagesService->update($uuid, $request)),
@@ -60,13 +62,14 @@ class ImagesController extends Controller
      * Метод обновления изображений конкретного типа
      *
      * @param int $typeId
-     * @param UpdateImagesRequest $request
+     * @param UpdateImageByTypeRequest $request
      * @return Response
      */
-    public function updateAll(int $typeId, UpdateImagesRequest $request): Response
+    public function updateAll(int $typeId, UpdateImageByTypeRequest $request): Response
     {
         return new Response(
             new ImagesProcessJobResource($this->imagesService->updateAll($typeId, $request)),
+            message: 'Задача на обновление изображений успешно создана'
         );
     }
 

@@ -66,7 +66,7 @@ class ImageConvertToWebpJob extends BaseImageJob
 
                 $isSave = $this->storeImage($imageConvertedPath, $imageConvertedInterface);
                 if ($isSave) {
-                    $convertedDto = new ImageDto(
+                    $convertedDto[] = new ImageDto(
                         name: $imageDto->name,
                         path: $imageConvertedPath,
                         typeId: $imageDto->typeId,

@@ -3,12 +3,15 @@
 namespace App\Http\v1\Services;
 
 use App\Http\v1\Dto\Images\CreateImageRequestDTO;
+use App\Http\v1\Dto\Images\DeleteImageRequestDTO;
+use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
+use App\Http\v1\Dto\Images\UpdateAllImageRequestDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
 use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
-use App\Http\v1\Requests\Images\UpdateImagesRequest;
+use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Models\Images;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
@@ -47,23 +50,25 @@ class ImagesService
      * Обновление изображения
      *
      * @param string $uuid
-     * @param UpdateImagesRequest $request
+     * @param UpdateImageByIdRequest $request
      * @return ImageResponseDTO
      */
-    public function update(string $uuid, UpdateImagesRequest $request): ImageResponseDTO
+    public function update(string $uuid, UpdateImageByIdRequest $request): ImageResponseDTO
     {
         $this->checkUuid($uuid);
 
-        $image = Images::query()->where('id', $uuid)->first();
+        $image = Images::query()->findOrFail($uuid);
         if (!$image) {
             $this->throwNotFoundImage();
         }
 
         $dtoData = $request->validated();
         $dtoData['typeId'] = $image->typeId;
-        $dtoData['name'] = $image->name;
+        $dtoData['name'] = $image->product()->first()->name;
         $dtoData['productId'] = $image->productId;
+        $dtoData['imageId'] = $image->uuid;
 
+        /** @var UpdateImageRequestDTO $imageRequestDto */
         $imageRequestDto = $this->buildImageRequestDto($dtoData, $request->method());
 
         return $this->imageProcessorService->updateImage($imageRequestDto);
@@ -142,27 +147,13 @@ class ImagesService
     }
 
     /**
-     * Обработка изображения заданием
-     *
-     * @param array<string, mixed> $data
-     * @param string $method
-     * @return ImageResponseDTO
-     */
-    public function processImage(array $data, string $method): ImageResponseDTO
-    {
-        $imageRequestDto = $this->buildImageRequestDto($data, $method);
-
-        return $this->imageProcessorService->processImage($imageRequestDto);
-    }
-
-    /**
      * Возвращает dto изображения
      *
      * @param array<string, mixed> $data
      * @param string $method
-     * @return CreateImageRequestDTO
+     * @return ImageRequestDTO
      */
-    public function buildImageRequestDto(array $data, string $method): CreateImageRequestDTO
+    public function buildImageRequestDto(array $data, string $method): ImageRequestDTO
     {
         return match ($method) {
             'POST' => new CreateImageRequestDTO(
@@ -171,11 +162,19 @@ class ImagesService
                 typeId: $data['typeId'],
                 images: $data['images'],
             ),
-            'PATCH' => new UpdateImageRequestDTO(
+            'PATCH', 'PUT' => new UpdateImageRequestDTO(
                 name: $data['name'],
                 productId: $data['productId'],
                 typeId: $data['typeId'],
                 images: $data['images'],
+                imageId: $data['imageId'] ?? null,
+            ),
+            'DELETE' => new DeleteImageRequestDTO(
+                name: $data['name'],
+                productId: $data['productId'],
+                typeId: $data['typeId'],
+                images: [],
+                imageId: $data['imageId'] ?? null
             ),
         };
     }

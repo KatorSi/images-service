@@ -3,12 +3,25 @@
 namespace App\Http\v1\Helpers;
 
 use App\Http\v1\Enums\ImageType;
+use App\Http\v1\Services\ImageStorageService;
 use App\Models\Products;
-use App\Models\ProductsImages;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ImagePathGenerator
 {
+    /** @var ImageStorageService */
+    private ImageStorageService $imageStorage;
+
+    /**
+     * @param ImageStorageService $imageStorage
+     */
+    public function __construct(ImageStorageService $imageStorage)
+    {
+        $this->imageStorage = $imageStorage;
+    }
+
     /**
      * Генерация путей для изображений
      *
@@ -52,6 +65,24 @@ class ImagePathGenerator
     }
 
     /**
+     * Возвращает все пути для изображения
+     *
+     * @param string $productUuid
+     * @param int $typeId
+     * @param string $imageName
+     * @return Collection<int, string>|null
+     */
+    public function getImagePaths(string $productUuid, int $typeId, string $imageName): ?Collection
+    {
+        $pattern = "{$productUuid}/{$typeId}/*/*/{$imageName}";
+        $allFiles = $this->imageStorage->getAllFiles($productUuid);
+
+        return collect($allFiles)->filter(static function ($file) use ($pattern) {
+            return Str::is($pattern, $file);
+        });
+    }
+
+    /**
      * Таблица для транслитерации кириллицы в латиницу
      *
      * @param string $text
@@ -92,8 +123,8 @@ class ImagePathGenerator
     public function changeExtensionPath(string $originalPath, string $extension): string
     {
         $originalExtension = pathinfo($originalPath, PATHINFO_EXTENSION);
+
         return str_replace($originalExtension, $extension, $originalPath);
-        // return preg_replace('/\.(jpg|jpeg|png)$/i', '.webp', $originalPath);
     }
 
     /**
@@ -108,6 +139,7 @@ class ImagePathGenerator
     {
         $oldDim = implode('x', $oldDim);
         $newDim = implode('x', $newDim);
+
         return str_replace($oldDim, $newDim, $originalPath);
     }
 
@@ -121,10 +153,6 @@ class ImagePathGenerator
     public function getNextImageNumber(string $uuid, int $typeId): int
     {
         $existingImages = Products::query()->findOrFail($uuid)->images()->where('typeId', $typeId)->count();
-
-        /*ProductsImages::query()->where('productId', $uuid)
-        ->where('typeId', $typeId)
-        ->count();*/
 
         return ++$existingImages;
     }

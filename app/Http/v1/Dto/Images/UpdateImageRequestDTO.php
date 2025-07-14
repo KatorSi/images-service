@@ -15,16 +15,8 @@ use Illuminate\Http\UploadedFile;
  */
 final class UpdateImageRequestDTO extends ImageRequestDTO
 {
-    public string $name;
-
-    public int $typeId;
-    public string $method;
-
-    public string $productId;
-
-    public ?string $uuid;
-
-    public array $images;
+    /** @var string|null */
+    public ?string $imageId;
 
     /**
      * Конструктор класса DTO
@@ -32,21 +24,18 @@ final class UpdateImageRequestDTO extends ImageRequestDTO
      * @param string $name
      * @param string $productId
      * @param int $typeId
-     * @param string|null $uuid
      * @param array<int, UploadedFile|string> $images
+     * @param string|null $imageId
      */
     public function __construct(
         string $name,
         string $productId,
         int $typeId,
         array $images,
-        ?string $uuid = null
+        ?string $imageId = null
     ) {
-        $this->name = $name;
-        $this->typeId = $typeId;
-        $this->productId = $productId;
-        $this->images = $images;
-        $this->uuid = $uuid;
+        parent::__construct($name, $productId, $typeId, $images);
+        $this->imageId = $imageId;
     }
 
     /**
@@ -56,12 +45,6 @@ final class UpdateImageRequestDTO extends ImageRequestDTO
      */
     public function toArray(): array
     {
-        return [
-            'name' => $this->name,
-            'productId' => $this->productId,
-            'typeId' => $this->typeId,
-            'images' => $this->images,
-            'uuid' => $this->uuid,
-        ];
+        return array_merge(parent::toArray(), ['imageId' => $this->imageId]);
     }
 }

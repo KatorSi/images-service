@@ -3,9 +3,8 @@
 namespace App\Http\v1\Services;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use SplFileInfo;
 
 class ImageStorageService
 {
@@ -34,46 +33,45 @@ class ImageStorageService
     }
 
     /**
+     * Возвращает массив всех изображений товара
+     *
+     * @param string $path
+     * @return array
+     */
+    public function getAllFiles(string $path): array
+    {
+        return $this->disk->allFiles($path);
+    }
+
+    /**
      * Удаляет файл и пустые родительские директории.
      *
      * @param string $partialPath Относительный путь к папке, где могут быть файлы.
-     * @param string $filename Имя файла для удаления.
      */
-    public function deleteAndPrune(string $partialPath, string $filename): void
+    public function deleteAndPrune(string $partialPath): void
     {
-        $baseSearchPath = $this->disk->path($partialPath);
-
-        if (!File::isDirectory($baseSearchPath)) {
+        if (!$this->disk->exists($partialPath)) {
             return;
         }
 
-        $filesToDelete = collect(File::allFiles($baseSearchPath))
-            ->filter(fn (SplFileInfo $file) => $file->getFilename() === $filename);
-
-        if ($filesToDelete->isEmpty()) {
+        try {// тут надо проверять false
+            $this->disk->delete($partialPath);
+        } catch (\Exception $e) {
+            Log::warning('Ошибка удаления файла: '.$e->getMessage());
             return;
         }
 
-        $parentDirectories = $filesToDelete
-            ->map(fn (SplFileInfo $file) => $file->getPath())
-            ->unique()->toArray();
+        $currentDirectory = $partialPath;
+        while ($currentDirectory && $currentDirectory !== '.') {
+            $files = $this->disk->files($currentDirectory);
+            $directories = $this->disk->directories($currentDirectory);
 
-        $filesToDelete->each(function (SplFileInfo $file) {
-            $relativePath = ltrim(
-                str_replace($this->disk->path(''), '', $file->getRealPath()),
-                '/'
-            );
-            $this->disk->delete($relativePath);
-        });
+            if (empty($files) && empty($directories)) {
+                $this->disk->deleteDirectory($currentDirectory);
 
-        usort($parentDirectories, fn ($a, $b) => strlen($b) <=> strlen($a));
-
-        foreach ($parentDirectories as $directory) {
-            $filesInDir = $this->disk->files(str_replace($this->disk->path(''), '', $directory));
-            $dirsInDir = $this->disk->directories(str_replace($this->disk->path(''), '', $directory));
-
-            if (empty($filesInDir) && empty($dirsInDir)) {
-                $this->disk->deleteDirectory(str_replace($this->disk->path(''), '', $directory));
+                $currentDirectory = dirname($currentDirectory);
+            } else {
+                break;
             }
         }
     }

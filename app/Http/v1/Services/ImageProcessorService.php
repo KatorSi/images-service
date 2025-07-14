@@ -2,24 +2,17 @@
 
 namespace App\Http\v1\Services;
 
-use App\Http\v1\Dto\Images\CreateImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
-use App\Http\v1\Enums\ImageSize;
+use App\Http\v1\Enums\ImageMimes;
 use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Jobs\Images\ImageResizeJob;
 use App\Models\Images;
 use App\Models\ImagesProcessChain;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Intervention\Image\Interfaces\ImageInterface;
-use SplFileInfo;
 
 class ImageProcessorService
 {
@@ -47,10 +40,10 @@ class ImageProcessorService
     /**
      * Запуск заданий на создание изображений
      *
-     * @param CreateImageRequestDTO $requestDto
+     * @param ImageRequestDTO $requestDto
      * @return ImageResponseDTO
      */
-    public function createImages(CreateImageRequestDTO $requestDto): ImageResponseDTO
+    public function createImages(ImageRequestDTO $requestDto): ImageResponseDTO
     {
         $chain = ImagesProcessChain::createProcessingChain();
 
@@ -62,23 +55,23 @@ class ImageProcessorService
     }
 
     /**
-     * Обновление конкретного изображения
+     * Обновление изображения/й
      *
      * @param UpdateImageRequestDTO $requestDTO
      * @return ImageResponseDTO
      */
     public function updateImage(UpdateImageRequestDTO $requestDTO): ImageResponseDTO
     {
-        $chain = ImagesProcessChain::createProcessingChain();
-
-        $images = $requestDTO->uuid ?
-            Images::query()->findOrFail($requestDTO->uuid) :
+        $images = $requestDTO->imageId ?
+            [Images::query()->findOrFail($requestDTO->imageId)] :
             Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId);
         if (empty($images)) {
             abort(404, 'Изображения не найдены');
         }
 
         $this->deleteImages($images);
+        dd('die');
+        $chain = ImagesProcessChain::createProcessingChain();
 
         $imageResponseDto = $this->processAndStoreImage($requestDTO, $chain->id);
 
@@ -96,9 +89,21 @@ class ImageProcessorService
     public function deleteImages(array $images): void
     {
         foreach ($images as $image) {
-            $partialPath = $this->imagePathGenerator->getPartialPath($image->productId, $image->typeId);
-            $this->imageStorage->deleteAndPrune($partialPath, $image->name.'.'.$image->extension);
-            Images::deleteImage($image);
+            $imagePaths = collect(); // collect([$image->path]);
+
+            foreach (ImageMimes::getAllMimes() as $mime) {
+                $imagePaths = $imagePaths->concat($this->imagePathGenerator->getImagePaths(
+                    $image->productId,
+                    $image->typeId,
+                    $image->name.'.'.$mime,
+                )->toArray());
+            }
+
+            foreach ($imagePaths->getIterator() as $imagePath) {
+                $this->imageStorage->deleteAndPrune($imagePath);
+            }
+
+            // Images::deleteImage($image);
         }
     }
 

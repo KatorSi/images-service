@@ -63,9 +63,8 @@ class ImageConvertToPngJob extends BaseImageJob
                 $imageConvertedPath = $this->changeExtensionPath($image->path, $this->format);
 
                 $isSave = $this->storeImage($imageConvertedPath, $imageConvertedInterface);
-
                 if ($isSave) {
-                    $convertedDto = new ImageDto(
+                    $convertedDto[] = new ImageDto(
                         name: $imageDto->name,
                         path: $imageConvertedPath,
                         typeId: $imageDto->typeId,
@@ -82,20 +81,5 @@ class ImageConvertToPngJob extends BaseImageJob
         if ($this->chainUuid) {
             ImageOptimizationJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
         }
-    }
-
-    /**
-     * Данные задания в массиве
-     *
-     * @return array<string, int|string>
-     */
-    public function toArray(): array
-    {
-        return [
-            'uuid' => $this->uuid,
-            'product_id' => $this->productId,
-            'chain_id' => $this->chainUuid,
-            'queue' => $this->queue,
-        ];
     }
 }
