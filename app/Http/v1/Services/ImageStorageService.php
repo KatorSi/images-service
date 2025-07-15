@@ -23,7 +23,7 @@ class ImageStorageService
      * @param array $options
      * @return int|false
      */
-    public function store(string $image, string $path, array $options = []): int|false
+    public function store(string $image, string $path, array $options = ['public']): int|false
     {
         if (!$this->disk->put($path, $image, $options)) {
             return false;
@@ -33,7 +33,7 @@ class ImageStorageService
     }
 
     /**
-     * Возвращает массив всех изображений товара
+     * Возвращает массив всех файлов пути
      *
      * @param string $path
      * @return array
@@ -44,9 +44,9 @@ class ImageStorageService
     }
 
     /**
-     * Удаляет файл и пустые родительские директории.
+     * Удаляет файл и пустые родительские директории
      *
-     * @param string $partialPath Относительный путь к папке, где могут быть файлы.
+     * @param string $partialPath
      */
     public function deleteAndPrune(string $partialPath): void
     {
@@ -54,11 +54,8 @@ class ImageStorageService
             return;
         }
 
-        try {// тут надо проверять false
-            $this->disk->delete($partialPath);
-        } catch (\Exception $e) {
-            Log::warning('Ошибка удаления файла: '.$e->getMessage());
-            return;
+        if (!$this->disk->delete($partialPath)) {
+            Log::warning('Ошибка удаления файла: '.$partialPath);
         }
 
         $currentDirectory = $partialPath;
@@ -82,5 +79,35 @@ class ImageStorageService
     public function size(string $path): int
     {
         return $this->disk->size($path);
+    }
+
+    /**
+     * Создает временную директорию с нужными правами
+     *
+     * @param string $path
+     * @return void
+     */
+    public function createDir(string $path): void
+    {
+        if (!$this->disk->exists($path)) {
+            $this->disk->makeDirectory($path);
+        }
+
+        $this->setDirPermissions($path);
+    }
+
+    public function setDirPermissions(string $path, int $permissions = 0777): void
+    {
+        $pathParts = explode('/', $path);
+        $currentPath = '';
+
+        foreach ($pathParts as $part) {
+            $currentPath .= $part.'/';
+            $fullPath = $this->disk->path(rtrim($currentPath, '/'));
+
+            if (is_dir($fullPath)) {
+                chmod($fullPath, $permissions);
+            }
+        }
     }
 }

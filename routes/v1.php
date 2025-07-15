@@ -14,12 +14,12 @@ Route::controller(ProductsController::class)->group(function () {
 
 Route::controller(ImagesController::class)->group(function () {
     Route::get('images/{uuid}', 'get');
+    Route::get('images/{productUuid}/{typeId}', 'get');
     Route::post('images', 'create');
     Route::patch('images/{uuid}', 'update');
-    // Route::put('images/{uuid}', 'update');
-    // Route::post('images/{uuid}', 'update');
     Route::put('images/{type}', 'updateAll');
-    Route::delete('images/{id}', 'delete');
+    Route::delete('images/{uuid}', 'delete');
+    Route::delete('images/{productUuid}/{typeId}', 'deleteAll');
 });
 
 //Route::get('cards', [\App\Http\v1\Controllers\CardsApiController::class, 'cards'])->middleware('auth.restapi');

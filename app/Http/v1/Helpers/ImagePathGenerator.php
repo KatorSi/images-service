@@ -2,10 +2,12 @@
 
 namespace App\Http\v1\Helpers;
 
+use App\Http\v1\Enums\ImageMimes;
 use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Services\ImageStorageService;
-use App\Models\Products;
+use App\Models\Images;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -50,18 +52,6 @@ class ImagePathGenerator
             : "{$transName}_{$imageNumber}.{$ext}";
 
         return "/{$uuid}/{$type}/{$date}/{$width}x{$height}/{$filename}";
-    }
-
-    /**
-     * Возвращает частичный путь для проверки существования изображения
-     *
-     * @param string $uuid
-     * @param string $type
-     * @return string
-     */
-    public function getPartialPath(string $uuid, string $type): string
-    {
-        return "/{$uuid}/{$type}/}";
     }
 
     /**
@@ -152,9 +142,24 @@ class ImagePathGenerator
      */
     public function getNextImageNumber(string $uuid, int $typeId): int
     {
-        $existingImages = Products::query()->findOrFail($uuid)->images()->where('typeId', $typeId)->count();
+        $latestImageName = Images::query()
+            ->whereHas('product', fn ($query) => $query->where('uuid', $uuid))
+            ->where('typeId', $typeId)
+            ->latest()
+            ->value('name');
 
-        return ++$existingImages;
+        if (!$latestImageName) {
+            return 1;
+        }
+
+        $number = Str::afterLast($latestImageName, '_');
+
+        if (!is_numeric($number)) {
+            Log::warning('Изображение: '.$latestImageName.' товара: '.$uuid.' имеет некорректное название');
+            return 1;
+        }
+
+        return (int) $number + 1;
     }
 
     /**
@@ -166,5 +171,24 @@ class ImagePathGenerator
     public function getFullPath(string $path): string
     {
         return Storage::disk('public')->path($path);
+    }
+
+    /**
+     * Возвращает список всех путей изображения
+     *
+     * @param Images $image
+     * @return Collection
+     */
+    public function getAllImagePaths(Images $image): Collection
+    {
+        $imagePaths = collect();
+        foreach (ImageMimes::getAllMimes() as $mime) {
+            $imagePaths = $imagePaths->concat($this->getImagePaths(
+                $image->productId,
+                $image->typeId,
+                $image->name.'.'.$mime,
+            )->toArray());
+        }
+        return $imagePaths;
     }
 }

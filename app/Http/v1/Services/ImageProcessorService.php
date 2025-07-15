@@ -2,6 +2,7 @@
 
 namespace App\Http\v1\Services;
 
+use App\Http\v1\Dto\Images\DeleteImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
@@ -12,6 +13,7 @@ use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Jobs\Images\ImageResizeJob;
 use App\Models\Images;
 use App\Models\ImagesProcessChain;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class ImageProcessorService
@@ -38,7 +40,7 @@ class ImageProcessorService
     }
 
     /**
-     * Запуск заданий на создание изображений
+     * Метод создания изображений
      *
      * @param ImageRequestDTO $requestDto
      * @return ImageResponseDTO
@@ -55,22 +57,22 @@ class ImageProcessorService
     }
 
     /**
-     * Обновление изображения/й
+     * Метод обновления изображения/й
      *
      * @param UpdateImageRequestDTO $requestDTO
      * @return ImageResponseDTO
      */
     public function updateImage(UpdateImageRequestDTO $requestDTO): ImageResponseDTO
     {
-        $images = $requestDTO->imageId ?
-            [Images::query()->findOrFail($requestDTO->imageId)] :
-            Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId);
-        if (empty($images)) {
+        $images = $this->getImagesByRequestDto($requestDTO);
+        if ($images->isEmpty()) {
             abort(404, 'Изображения не найдены');
         }
 
-        $this->deleteImages($images);
-        dd('die');
+        foreach ($images as $image) {
+            $this->removeImage($image);
+        }
+
         $chain = ImagesProcessChain::createProcessingChain();
 
         $imageResponseDto = $this->processAndStoreImage($requestDTO, $chain->id);
@@ -81,30 +83,43 @@ class ImageProcessorService
     }
 
     /**
-     * Удаление изображений и связей
+     * Метод удаление изображений и связей
      *
-     * @param array<int, Images> $images
+     * @param DeleteImageRequestDTO $requestDTO
+     * @return ImageResponseDTO
+     */
+    public function deleteImages(DeleteImageRequestDTO $requestDTO): ImageResponseDTO
+    {
+        $images = $this->getImagesByRequestDto($requestDTO);
+        $responseDTO = new ImageResponseDTO(
+            uuid: null,
+            productId: $requestDTO->productId,
+            typeId: $requestDTO->typeId,
+            images: []
+        );
+        foreach ($images as $image) {
+            $responseDTO->images[] = $image;
+            $this->removeImage($image);
+        }
+
+        return $responseDTO;
+    }
+
+    /**
+     * Удаление изображения из системы
+     *
+     * @param Images $image
      * @return void
      */
-    public function deleteImages(array $images): void
+    public function removeImage(Images $image): void
     {
-        foreach ($images as $image) {
-            $imagePaths = collect(); // collect([$image->path]);
+        $imagePaths = $this->imagePathGenerator->getAllImagePaths($image);
 
-            foreach (ImageMimes::getAllMimes() as $mime) {
-                $imagePaths = $imagePaths->concat($this->imagePathGenerator->getImagePaths(
-                    $image->productId,
-                    $image->typeId,
-                    $image->name.'.'.$mime,
-                )->toArray());
-            }
-
-            foreach ($imagePaths->getIterator() as $imagePath) {
-                $this->imageStorage->deleteAndPrune($imagePath);
-            }
-
-            // Images::deleteImage($image);
+        foreach ($imagePaths as $imagePath) {
+            $this->imageStorage->deleteAndPrune($imagePath);
         }
+
+        Images::deleteImage($image);
     }
 
     /**
@@ -230,5 +245,31 @@ class ImageProcessorService
             size: $image->size,
             dimension: $image->getArrayDimension(),
         );
+    }
+
+    /**
+     * Возвращает список изображений по запросу
+     *
+     * @param ImageRequestDTO $requestDTO
+     * @return Collection
+     */
+    private function getImagesByRequestDto(ImageRequestDTO $requestDTO): Collection
+    {
+        $images = collect();
+
+        if ($requestDTO->imageId) {
+            return $images->push(Images::query()->findOrFail($requestDTO->imageId));
+        }
+
+        if ($requestDTO->typeId === ImageType::TYPE_ORIGINAL->code()) {
+            $images = Images::getProductImagesByTypeId($requestDTO->productId, ImageType::TYPE_ORIGINAL->code());
+        }
+        $images->merge(Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId));
+
+        return $images;
+
+        /*return $requestDTO->imageId ?
+            collect([Images::query()->findOrFail($requestDTO->imageId)]) :
+            Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId);*/
     }
 }

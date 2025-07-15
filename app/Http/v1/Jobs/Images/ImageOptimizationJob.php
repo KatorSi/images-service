@@ -24,7 +24,7 @@ class ImageOptimizationJob extends BaseImageJob
      */
     public function __construct(array $imagesDto, string $uuid, string $productId, ?string $chainUuid = null)
     {
-        parent::__construct($imagesDto, $uuid, $productId);
+        parent::__construct($imagesDto, $uuid, $productId, $chainUuid);
 
         $this->queue = $this->queueName;
     }
@@ -52,7 +52,6 @@ class ImageOptimizationJob extends BaseImageJob
         Log::info('Процесс оптимизации изображений');
         foreach ($this->imagesDto as $imageDto) {
             $forOptimized = collect($imageDto->converted)->flatten()->merge(collect($imageDto->resized)->flatten());
-            // dd($imageDto->converted);
             if (empty($forOptimized)) {
                 $forOptimized[] = $imageDto;
             }

@@ -6,17 +6,16 @@ use App\Http\v1\Dto\Images\CreateImageRequestDTO;
 use App\Http\v1\Dto\Images\DeleteImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
-use App\Http\v1\Dto\Images\UpdateAllImageRequestDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
-use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
+use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
 use App\Models\Images;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
-use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class ImagesService
 {
@@ -58,9 +57,6 @@ class ImagesService
         $this->checkUuid($uuid);
 
         $image = Images::query()->findOrFail($uuid);
-        if (!$image) {
-            $this->throwNotFoundImage();
-        }
 
         $dtoData = $request->validated();
         $dtoData['typeId'] = $image->typeId;
@@ -75,75 +71,107 @@ class ImagesService
     }
 
     /**
-     * Создает временную директорию с нужными правами
+     * Обновление изображений конкретного типа
      *
-     * @param string $path
-     * @param Filesystem $disk
-     * @return void
+     * @param int $typeId
+     * @param UpdateImageByTypeRequest $request
+     * @return ImageResponseDTO
      */
-    public function createDir(string $path, Filesystem $disk): void
+    public function updateAll(int $typeId, UpdateImageByTypeRequest $request): ImageResponseDTO
     {
-        if (!$disk->exists($path)) {
-            $disk->makeDirectory($path);
-        }
+        $dtoData = $request->validated();
 
-        $this->setDirPermissions($path);
-    }
+        $product = Products::query()->findOrFail($dtoData['productId']);
 
-    public function setDirPermissions(string $path, int $permissions = 0777): void
-    {
-        $pathParts = explode('/', $path);
-        $currentPath = '';
-        $disk = Storage::disk('local');
+        $dtoData['typeId'] = $typeId;
+        $dtoData['name'] = $product->name;
+        $dtoData['productId'] = $product->uuid;
 
-        foreach ($pathParts as $part) {
-            $currentPath .= $part.'/';
-            $fullPath = $disk->path(rtrim($currentPath, '/'));
+        /** @var UpdateImageRequestDTO $imageRequestDto */
+        $imageRequestDto = $this->buildImageRequestDto($dtoData, $request->method());
 
-            if (is_dir($fullPath)) {
-                chmod($fullPath, $permissions);
-            }
-        }
+        return $this->imageProcessorService->updateImage($imageRequestDto);
     }
 
     /**
-     * Удаление изображение
+     * Удаление изображения
      *
-     * @param int $id
-     * @return Images
+     * @param string $uuid
+     * @return ImageResponseDTO
      */
-    public function delete(int $id): Images
+    public function delete(string $uuid): ImageResponseDTO
     {
-        $this->checkUuid($id);
+        $this->checkUuid($uuid);
 
-        $image = Images::query()->findOrFail($id);
-        $image->deletedAt = time();
-        $image->save();
+        $image = Images::query()->findOrFail($uuid);
 
-        return $image;
+        $product = $image->product()->first();
+        $dtoData['typeId'] = $image->typeId;
+        $dtoData['name'] = $product->name;
+        $dtoData['productId'] = $product->uuid;
+        $dtoData['imageId'] = $image->uuid;
+
+        /** @var DeleteImageRequestDTO $imageRequestDto */
+        $imageRequestDto = $this->buildImageRequestDto($dtoData, 'DELETE');
+
+        return $this->imageProcessorService->deleteImages($imageRequestDto);
     }
 
     /**
-     * Получение изображения товара (исходника)
+     * Удаления всех изображений товара конкретного типа
      *
-     * @param int $id
+     * @param string $productUuid
+     * @param int $typeId
+     * @return ImageResponseDTO
+     */
+    public function deleteAll(string $productUuid, int $typeId): ImageResponseDTO
+    {
+        $this->checkUuid($productUuid);
+
+        $product = Products::query()->findOrFail($productUuid);
+
+        $dtoData['typeId'] = $typeId;
+        $dtoData['name'] = $product->name;
+        $dtoData['productId'] = $product->uuid;
+
+        /** @var DeleteImageRequestDTO $imageRequestDto */
+        $imageRequestDto = $this->buildImageRequestDto($dtoData, 'DELETE');
+
+        return $this->imageProcessorService->deleteImages($imageRequestDto);
+    }
+
+    /**
+     * Получает изображения товара
+     *
+     * @param string $uuid
      * @return Images
      */
-    public function get(int $id): Images
+    public function get(string $uuid): Images
     {
-        $this->checkUuid($id);
+        $this->checkUuid($uuid);
 
-        // заменить число типа на константу
-        $image = Images::query()
-            ->where('product_id', $id)
-            ->where('type_id', ImageType::TYPE_ORIGINAL)
-            ->notDeleted()
-            ->first();
-        if (!$image) {
-            $this->throwNotFoundImage();
-        }
+        return Images::query()->findOrFail($uuid);
+    }
 
-        return $image;
+    /**
+     * Получает все изображения товара конкретного типа
+     *
+     * @param string $productUuid
+     * @param int $typeId
+     * @return LengthAwarePaginator
+     */
+    public function getAll(string $productUuid, int $typeId): LengthAwarePaginator
+    {
+        $this->checkUuid($productUuid);
+
+        $product = Products::query()->findOrFail($productUuid);
+
+        return $product->images()->where('typeId', $typeId)->paginate(
+            500,
+            ['*'],
+            'page',
+            1
+        );
     }
 
     /**
@@ -177,25 +205,5 @@ class ImagesService
                 imageId: $data['imageId'] ?? null
             ),
         };
-    }
-
-    /**
-     * Изображение существует
-     *
-     * @return BadRequestException
-     */
-    public function throwImageExists(): BadRequestException
-    {
-        throw new BadRequestException('Изображение уже существует', 409);
-    }
-
-    /**
-     * Изображение отсутствует
-     *
-     * @return BadRequestException
-     */
-    public function throwNotFoundImage(): BadRequestException
-    {
-        throw new BadRequestException('Изображение отсутствует', 404);
     }
 }

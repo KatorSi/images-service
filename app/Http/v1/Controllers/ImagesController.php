@@ -5,7 +5,7 @@ namespace App\Http\v1\Controllers;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
-use App\Http\v1\Requests\Images\UpdateImagesRequest;
+use App\Http\v1\Resources\Images\ImagesListResource;
 use App\Http\v1\Resources\Images\ImagesProcessJobResource;
 use App\Http\v1\Resources\Images\ImagesResource;
 use App\Http\v1\Responses\Response;
@@ -59,7 +59,7 @@ class ImagesController extends Controller
     }
 
     /**
-     * Метод обновления изображений конкретного типа
+     * Метод обновления изображений товара конкретного типа
      *
      * @param int $typeId
      * @param UpdateImageByTypeRequest $request
@@ -76,29 +76,56 @@ class ImagesController extends Controller
     /**
      * Метод для удаления изображения
      *
-     * @param int $id
+     * @param string $uuid
      * @return Response
      */
-    public function delete(int $id): Response
+    public function delete(string $uuid): Response
     {
         return new Response(
-            new ImagesResource($this->imagesService->delete($id)),
-            status: Response::HTTP_OK,
+            new ImagesResource($this->imagesService->delete($uuid)),
             message: 'Изображение успешно удалено'
+        );
+    }
+
+    /**
+     * Метод удаления всех изображений товара конкретного типа
+     *
+     * @param string $productUuid
+     * @param int $typeId
+     * @return Response
+     */
+    public function deleteAll(string $productUuid, int $typeId): Response
+    {
+        return new Response(
+            new ImagesResource($this->imagesService->deleteAll($productUuid, $typeId)),
+            message: 'Изображения успешно удалены'
         );
     }
 
     /**
      * Метод выдачи конкретного изображения
      *
-     * @param int $id
+     * @param string $uuid
      * @return Response
      */
-    public function get(int $id): Response
+    public function get(string $uuid): Response
     {
         return new Response(
-            new ImagesResource($this->imagesService->get($id)),
-            status: Response::HTTP_OK
+            new ImagesResource($this->imagesService->get($uuid)),
+        );
+    }
+
+    /**
+     * Метод выдачи изображений товара конкретного типа
+     *
+     * @param string $productUuid
+     * @param int $typeId
+     * @return Response
+     */
+    public function getAll(string $productUuid, int $typeId): Response
+    {
+        return new Response(
+            new ImagesListResource($this->imagesService->getAll($productUuid, $typeId)),
         );
     }
 }

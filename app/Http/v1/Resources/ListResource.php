@@ -38,7 +38,6 @@ class ListResource extends JsonResource
     )]
     public int $perPage;
 
-
     #[OA\Property(
         property: 'list',
         description: 'Список результатов',
@@ -52,6 +51,7 @@ class ListResource extends JsonResource
 
     /**
      * Преобразует ресурс в массив
+     *
      * @param Request $request
      * @return array
      */
@@ -64,10 +64,11 @@ class ListResource extends JsonResource
 
     /**
      * Форматирует данные пагинатора
+     *
      * @param LengthAwarePaginator $paginator
      * @return array
      */
-    public function fillFields(LengthAwarePaginator  $paginator): array
+    public function fillFields(LengthAwarePaginator $paginator): array
     {
         return [
             'count' => $paginator->total(),

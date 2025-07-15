@@ -36,6 +36,14 @@ return [
             'serve' => true,
             'throw' => false,
             'report' => false,
+            'permissions' => [
+                'file' => [
+                    'public' => 0777, // для тестовых дел
+                ],
+                'dir' => [
+                    'public' => 0777, // для тестовых дел
+                ],
+            ],
         ],
 
         'public' => [
