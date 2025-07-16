@@ -110,4 +110,15 @@ class ImageStorageService
             }
         }
     }
+
+    /**
+     * Возвращает url изображения
+     *
+     * @param string $path
+     * @return string
+     */
+    public function getUrlByPath(string $path): string
+    {
+        return $this->disk->url($path);
+    }
 }

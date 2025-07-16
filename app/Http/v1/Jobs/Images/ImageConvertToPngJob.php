@@ -75,7 +75,7 @@ class ImageConvertToPngJob extends BaseImageJob
                     );
                 }
             }
-            $imageDto->converted['png'] = $convertedDto;
+            $imageDto->converted[$this->format] = $convertedDto;
             $processedDto[] = $imageDto;
         }
         if ($this->chainUuid) {

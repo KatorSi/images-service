@@ -267,9 +267,5 @@ class ImageProcessorService
         $images->merge(Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId));
 
         return $images;
-
-        /*return $requestDTO->imageId ?
-            collect([Images::query()->findOrFail($requestDTO->imageId)]) :
-            Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId);*/
     }
 }

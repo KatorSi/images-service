@@ -149,6 +149,26 @@ abstract class BaseImageJob implements ShouldQueue
     }
 
     /**
+     * Конвертация в jpg
+     *
+     * @param ImageInterface $image
+     * @return ImageInterface
+     */
+    public function convertToJpg(ImageInterface $image): ImageInterface
+    {
+        return $this->imageManipulator->convertToJpg($image);
+    }
+
+    public function convertTo(ImageInterface $image, string $format): ImageInterface
+    {
+        return match ($format) {
+            'png' => $this->convertToPng($image),
+            'webp' => $this->convertToWebp($image),
+            default => $this->convertToJpg($image),
+        };
+    }
+
+    /**
      * Оптимизация изображения
      *
      * @param ImageInterface $image
@@ -218,10 +238,10 @@ abstract class BaseImageJob implements ShouldQueue
      *
      * @throws \Throwable
      */
-    public function failed(Throwable $exception): void
+    /*public function failed(Throwable $exception): void
     {
         $this->markChainFailed($this->queueName, $exception->message());
 
         // TODO: добавить компенсацию процесса в дочерние классы или сюда
-    }
+    }*/
 }

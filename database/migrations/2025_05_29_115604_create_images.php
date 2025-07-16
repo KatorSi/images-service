@@ -22,7 +22,6 @@ return new class() extends Migration
             $table->integer('size');
             $table->bigInteger('created_at');
             $table->bigInteger('updated_at')->nullable();
-            $table->bigInteger('deleted_at')->nullable();
 
             $table->foreign('type_id')
                 ->references('uuid')

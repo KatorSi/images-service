@@ -11,17 +11,16 @@ use OpenApi\Attributes as OA;
 /**
  * Модель изображений
  *
- * @property string $id
+ * @property string $uuid
  * @property string $name
- * @property string $productId
  * @property int $typeId
+ * @property string $productId
  * @property string $extension
  * @property string $dimension
  * @property int $size
  * @property string $path
  * @property int $createdAt
  * @property int $updatedAt
- * @property int $deletedAt
  */
 #[OA\Schema(
     title: 'Images Model',
@@ -92,6 +91,12 @@ class Images extends BaseModel
 
     /** @var array<int, string> */
     public $guarded = [];
+
+    /** @var array<string, string> */
+    protected $casts = [
+        'created_at' => 'timestamp',
+        'updated_at' => 'timestamp',
+    ];
 
     public function product(): BelongsTo
     {

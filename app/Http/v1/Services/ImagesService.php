@@ -7,7 +7,6 @@ use App\Http\v1\Dto\Images\DeleteImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
-use App\Http\v1\Exceptions\BadRequestException;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
@@ -15,7 +14,6 @@ use App\Models\Images;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 
 class ImagesService
 {
@@ -133,6 +131,7 @@ class ImagesService
         $dtoData['typeId'] = $typeId;
         $dtoData['name'] = $product->name;
         $dtoData['productId'] = $product->uuid;
+        $dtoData['images'] = $product->images()->get();
 
         /** @var DeleteImageRequestDTO $imageRequestDto */
         $imageRequestDto = $this->buildImageRequestDto($dtoData, 'DELETE');

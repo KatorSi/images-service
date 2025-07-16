@@ -79,6 +79,17 @@ class ImageManipulatorService
     }
 
     /**
+     * Конвертирует изображение в Jpg
+     *
+     * @param ImageInterface $image
+     * @return ImageInterface
+     */
+    public function convertToJpg(ImageInterface $image): ImageInterface
+    {
+        return $this->read((clone $image)->toJpg());
+    }
+
+    /**
      * Получает расширение изображения
      *
      * @param ImageInterface $image

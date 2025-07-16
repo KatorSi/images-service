@@ -36,14 +36,6 @@ return [
             'serve' => true,
             'throw' => false,
             'report' => false,
-            'permissions' => [
-                'file' => [
-                    'public' => 0777, // для тестовых дел
-                ],
-                'dir' => [
-                    'public' => 0777, // для тестовых дел
-                ],
-            ],
         ],
 
         'public' => [
@@ -51,6 +43,14 @@ return [
             'root' => storage_path('app/public'),
             'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
+            'permissions' => [
+                'file' => [
+                    'public' => 0777,
+                ],
+                'dir' => [
+                    'public' => 0755,
+                ],
+            ],
             'throw' => false,
             'report' => false,
         ],
