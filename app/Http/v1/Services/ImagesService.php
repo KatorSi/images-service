@@ -47,8 +47,6 @@ class ImagesService
             images: $dtoData['images'],
         );
 
-        // $this->buildImageRequestDto($dtoData, $request->method());
-
         return $this->imageProcessorService->createImages($imageRequestDto);
     }
 
@@ -73,7 +71,6 @@ class ImagesService
             images: $dtoData['images'],
             imageId: $uuid,
         );
-        // $this->buildImageRequestDto($dtoData, $request->method());
 
         return $this->imageProcessorService->updateImage($imageRequestDto);
     }
@@ -97,7 +94,6 @@ class ImagesService
             typeId: $typeId,
             images: $dtoData['images'],
         );
-        // $this->buildImageRequestDto($dtoData, $request->method());
 
         return $this->imageProcessorService->updateImage($imageRequestDto);
     }
@@ -121,7 +117,6 @@ class ImagesService
             images: [],
             imageId: $image->uuid,
         );
-        // $this->buildImageRequestDto($dtoData, 'DELETE');
 
         return $this->imageProcessorService->deleteImages($imageRequestDto);
     }
@@ -145,7 +140,6 @@ class ImagesService
             typeId: $typeId,
             images: [],
         );
-        // $this->buildImageRequestDto($dtoData, 'DELETE');
 
         return $this->imageProcessorService->deleteImages($imageRequestDto);
     }
@@ -165,8 +159,6 @@ class ImagesService
             productId: null,
             typeId: null,
         );
-
-        // $this->buildImageRequestDto($dtoData, 'GET');
 
         return $this->imageProcessorService->getImage($imageRequestDto);
     }
@@ -191,37 +183,4 @@ class ImagesService
             1
         );
     }
-
-    /**
-     * Возвращает dto изображения
-     *
-     * @param array<string, mixed> $data
-     * @param string $method
-     * @return ImageRequestDTO
-     */
-    /*public function buildImageRequestDto(array $data, string $method): ImageRequestDTO
-    {
-        return match ($method) {
-            'POST' => new CreateImageRequestDTO(
-                name: $data['name'],
-                productId: $data['productId'],
-                typeId: $data['typeId'],
-                images: $data['images'],
-            ),
-            'PATCH', 'PUT' => new UpdateImageRequestDTO(
-                name: $data['name'],
-                productId: $data['productId'],
-                typeId: $data['typeId'],
-                images: $data['images'],
-                imageId: $data['imageId'] ?? null,
-            ),
-            'DELETE' => new DeleteImageRequestDTO(
-                name: $data['name'],
-                productId: $data['productId'],
-                typeId: $data['typeId'],
-                images: [],
-                imageId: $data['imageId'] ?? null
-            ),
-        };
-    }*/
 }
