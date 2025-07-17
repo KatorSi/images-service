@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Http\v1\Services\ImageStorageService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,17 @@ class Images extends BaseModel
     public function getArrayDimension(): array
     {
         return explode('x', $this->dimension);
+    }
+
+    /**
+     * Возвращает изображение по идентификатору
+     *
+     * @param string $uuid
+     * @return Images
+     */
+    public static function getById(string $uuid): Images
+    {
+        return Images::query()->findOrFail($uuid);
     }
 
     /**

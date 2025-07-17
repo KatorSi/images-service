@@ -3,7 +3,6 @@
 namespace App\Http\v1\Jobs\Images;
 
 use App\Http\v1\Dto\Images\ImageDto;
-use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Services\ImageManipulatorService;
 use App\Http\v1\Services\ImageStorageService;
 use Illuminate\Bus\Batchable;
@@ -44,7 +43,6 @@ class ImageConvertToJob extends BaseImageJob
      * Выполнение задания
      *
      * @param ImageManipulatorService $imageManipulator
-     * @param ImagePathGenerator $imagePathGenerator
      * @param ImageStorageService $imageStorage
      * @return void
      *
@@ -52,10 +50,9 @@ class ImageConvertToJob extends BaseImageJob
      */
     public function handle(
         ImageManipulatorService $imageManipulator,
-        ImageStorageService $imageStorage,
-        ImagePathGenerator $imagePathGenerator
+        ImageStorageService $imageStorage
     ): void {
-        parent::handle($imageManipulator, $imageStorage, $imagePathGenerator);
+        parent::handle($imageManipulator, $imageStorage);
 
         // $processedDto = [];
         Log::info('Выполнение задания: '.$this->uuid);

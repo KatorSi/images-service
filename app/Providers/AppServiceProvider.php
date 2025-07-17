@@ -17,7 +17,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ImageStorageService::class, static function () {
-            return new ImageStorageService();
+            return new ImageStorageService(
+                new ImagePathGenerator()
+            );
         });
 
         $this->app->singleton(ImageManipulatorService::class, static function () {

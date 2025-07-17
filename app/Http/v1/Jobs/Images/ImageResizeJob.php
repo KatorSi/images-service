@@ -5,7 +5,6 @@ namespace App\Http\v1\Jobs\Images;
 use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Enums\ImageMimes;
 use App\Http\v1\Enums\ImageSize;
-use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Services\ImageManipulatorService;
 use App\Http\v1\Services\ImageStorageService;
 use App\Traits\TrackChainTrait;
@@ -48,17 +47,15 @@ class ImageResizeJob extends BaseImageJob
      *
      * @param ImageManipulatorService $imageManipulator
      * @param ImageStorageService $imageStorage
-     * @param ImagePathGenerator $imagePathGenerator
      * @return void
      *
      * @throws Throwable
      */
     public function handle(
         ImageManipulatorService $imageManipulator,
-        ImageStorageService $imageStorage,
-        ImagePathGenerator $imagePathGenerator
+        ImageStorageService $imageStorage
     ): void {
-        parent::handle($imageManipulator, $imageStorage, $imagePathGenerator);
+        parent::handle($imageManipulator, $imageStorage);
 
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('resize', $this->toArray());
@@ -89,42 +86,50 @@ class ImageResizeJob extends BaseImageJob
             }
 
             if ($this->chainUuid) {
-                $formats = ImageMimes::getAllMimes();
-                $needToConvert = array_values(array_diff($formats, [$imageDto->ext]));
-
-                $convertJobs = [];
-                foreach ($needToConvert as $format) {
-                    $convertJobs[] = new ImageConvertToJob(
-                        [$imageDto],
-                        Str::uuid(),
-                        $this->productId,
-                        $format,
-                        $this->chainUuid
-                    );
-                }
-
-                if (!empty($convertJobs)) {
-                    $productId = $this->productId;
-                    $chainUuid = $this->chainUuid;
-                    Bus::batch($convertJobs)
-                        ->then(static function ($batch) use ($needToConvert, $imageDto, $productId, $chainUuid) {
-                            foreach ($needToConvert as $format) {
-                                $imageDto->converted[$format] = Cache::get(
-                                    'chain:'.$this->chainUuid.':image:'.$imageDto->name.':convert:'.$format
-                                );
-                            }
-
-                            ImageOptimizationJob::dispatch([$imageDto], Str::uuid(), $productId, $chainUuid);
-                        })
-                        ->onQueue($convertJobs[0]->queueName)
-                        ->name('Конвертация изображений товара:'.$this->productId)
-                        ->dispatch();
-                }
+                $this->dispatchConvertBatch($imageDto);
             }
         }
+    }
 
-        /*if ($this->chainUuid) {
-            ImageConvertToJob::dispatch($processedDto, Str::uuid(), $this->productId, $this->chainUuid);
-        }*/
+    /**
+     * Выполнение пакета заданий на конверт изображений
+     *
+     * @param ImageDto $imageDto
+     * @return void
+     * @throws Throwable
+     */
+    public function dispatchConvertBatch(ImageDto $imageDto): void
+    {
+        $formats = ImageMimes::getAllMimes();
+        $needToConvert = array_values(array_diff($formats, [$imageDto->ext]));
+
+        $convertJobs = [];
+        foreach ($needToConvert as $format) {
+            $convertJobs[] = new ImageConvertToJob(
+                [$imageDto],
+                Str::uuid(),
+                $this->productId,
+                $format,
+                $this->chainUuid
+            );
+        }
+
+        if (!empty($convertJobs)) {
+            $productId = $this->productId;
+            $chainUuid = $this->chainUuid;
+            Bus::batch($convertJobs)
+                ->then(static function ($batch) use ($needToConvert, $imageDto, $productId, $chainUuid) {
+                    foreach ($needToConvert as $format) {
+                        $cacheKey = 'chain:'.$chainUuid.':image:'.$imageDto->name.':convert:'.$format;
+                        $imageDto->converted[$format] = Cache::get($cacheKey);
+                        Cache::forget($cacheKey);
+                    }
+
+                    ImageOptimizationJob::dispatch([$imageDto], Str::uuid(), $productId, $chainUuid);
+                })
+                ->onQueue($convertJobs[0]->queueName)
+                ->name('Конвертация изображений товара:'.$this->productId)
+                ->dispatch();
+        }
     }
 }

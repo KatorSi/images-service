@@ -3,7 +3,6 @@
 namespace App\Http\v1\Jobs\Images;
 
 use App\Http\v1\Dto\Images\ImageDto;
-use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Services\ImageManipulatorService;
 use App\Http\v1\Services\ImageStorageService;
 use App\Traits\TrackChainTrait;
@@ -39,9 +38,6 @@ abstract class BaseImageJob implements ShouldQueue
     /** @var string Идентификатор товара */
     protected string $productId;
 
-    /** @var ImagePathGenerator Сервис для работы с путями */
-    protected ImagePathGenerator $imagePathGenerator;
-
     /** @var ImageManipulatorService Сервис для обработки изображений */
     protected ImageManipulatorService $imageManipulator;
 
@@ -73,17 +69,14 @@ abstract class BaseImageJob implements ShouldQueue
      *
      * @param ImageManipulatorService $imageManipulator
      * @param ImageStorageService $imageStorage
-     * @param ImagePathGenerator $imagePathGenerator
      * @return void
      */
     public function handle(
         ImageManipulatorService $imageManipulator,
-        ImageStorageService $imageStorage,
-        ImagePathGenerator $imagePathGenerator
+        ImageStorageService $imageStorage
     ): void {
         $this->imageManipulator = $imageManipulator;
         $this->imageStorage = $imageStorage;
-        $this->imagePathGenerator = $imagePathGenerator;
     }
 
     /**
@@ -94,7 +87,7 @@ abstract class BaseImageJob implements ShouldQueue
      */
     protected function getImageInterface(string $path): ImageInterface
     {
-        $fullPath = $this->imagePathGenerator->getFullPath($path);
+        $fullPath = $this->imageStorage->getFullPath($path);
         return $this->imageManipulator->read($fullPath);
     }
 
@@ -199,7 +192,7 @@ abstract class BaseImageJob implements ShouldQueue
      */
     protected function changeExtensionPath(string $path, string $format): string
     {
-        return $this->imagePathGenerator->changeExtensionPath($path, $format);
+        return $this->imageStorage->changeExtensionPath($path, $format);
     }
 
     /**
@@ -212,7 +205,7 @@ abstract class BaseImageJob implements ShouldQueue
      */
     protected function changeDimensionPath(string $path, array $oldDim, array $newDim): string
     {
-        return $this->imagePathGenerator->changeDimensionPath($path, $oldDim, $newDim);
+        return $this->imageStorage->changeDimensionPath($path, $oldDim, $newDim);
     }
 
     /**
@@ -238,10 +231,10 @@ abstract class BaseImageJob implements ShouldQueue
      *
      * @throws \Throwable
      */
-    /*public function failed(Throwable $exception): void
+    public function failed(Throwable $exception): void
     {
         $this->markChainFailed($this->queueName, $exception->message());
 
         // TODO: добавить компенсацию процесса в дочерние классы или сюда
-    }*/
+    }
 }

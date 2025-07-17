@@ -2,15 +2,13 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use OpenApi\Attributes as OA;
 
 /**
  * Модель товара
  *
- * @property string $id
+ * @property string $uuid
  * @property string $name
  * @property string $categoryId
  * @property string $activeIngredient
@@ -31,7 +29,7 @@ use OpenApi\Attributes as OA;
 class Products extends BaseModel
 {
     #[OA\Property(
-        property: 'id',
+        property: 'uuid',
         description: 'Идентификатор товара',
         type: 'uuid',
         example: '01970c53-96e3-72a4-b12f-6e258439321f'
@@ -149,11 +147,5 @@ class Products extends BaseModel
     public function images(): HasMany
     {
         return $this->hasMany(Images::class, 'product_id');
-        /*return $this->belongsToMany(
-            Images::class,
-            'products_images',
-            'product_id',
-            'image_id'
-        );*/
     }
 }

@@ -5,6 +5,8 @@ namespace App\Http\v1\Controllers;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
+use App\Http\v1\Resources\BaseResource;
+use App\Http\v1\Resources\Images\ImagesDtoResource;
 use App\Http\v1\Resources\Images\ImagesListResource;
 use App\Http\v1\Resources\Images\ImagesProcessJobResource;
 use App\Http\v1\Resources\Images\ImagesResource;
@@ -82,7 +84,7 @@ class ImagesController extends Controller
     public function delete(string $uuid): Response
     {
         return new Response(
-            new ImagesResource($this->imagesService->delete($uuid)),
+            new ImagesDtoResource($this->imagesService->delete($uuid)),
             message: 'Изображение успешно удалено'
         );
     }
@@ -97,7 +99,7 @@ class ImagesController extends Controller
     public function deleteAll(string $productUuid, int $typeId): Response
     {
         return new Response(
-            new ImagesResource($this->imagesService->deleteAll($productUuid, $typeId)),
+            new ImagesDtoResource($this->imagesService->deleteAll($productUuid, $typeId)),
             message: 'Изображения успешно удалены'
         );
     }
@@ -111,7 +113,7 @@ class ImagesController extends Controller
     public function get(string $uuid): Response
     {
         return new Response(
-            new ImagesResource($this->imagesService->get($uuid)),
+            new BaseResource($this->imagesService->get($uuid)),
         );
     }
 

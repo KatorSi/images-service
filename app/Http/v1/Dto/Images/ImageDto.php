@@ -5,7 +5,7 @@ namespace App\Http\v1\Dto\Images;
 use Intervention\Image\Interfaces\ImageInterface;
 
 /**
- * DTO для изображений
+ * DTO для обработки изображений
  *
  * @property string $name
  * @property string $path
@@ -17,21 +17,34 @@ use Intervention\Image\Interfaces\ImageInterface;
  */
 final class ImageDto
 {
+    /** @var string */
     public string $name;
 
+    /** @var string */
     public string $path;
 
+    /** @var int */
     public int $typeId;
 
+    /** @var string */
     public string $productId;
 
+    /** @var string */
     public string $ext;
 
+    /** @var int */
     public int $size;
 
+    /** @var array<int, int> */
     public array $dimension;
+
+    /** @var array<int, ImageDto|ImageInterface> */
     public array $resized;
+
+    /** @var array<int, ImageDto|ImageInterface> */
     public array $optimized;
+
+    /** @var array<int, ImageDto|ImageInterface> */
     public array $converted;
 
     /**

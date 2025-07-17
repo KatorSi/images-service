@@ -2,8 +2,10 @@
 
 namespace App\Http\v1\Requests\Images;
 
+use App\Http\v1\Enums\ImageMimes;
 use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
+use App\Http\v1\Rules\MixedImage;
 use App\Models\Images;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -71,7 +73,13 @@ class CreateImagesRequest extends ImagesRequest
                 'min:1',
                 Rule::when($typeId == ImageType::TYPE_MAIN->code(), ['max:1']),
             ],
-            'images.*' => 'file|mimes:jpeg,jpg,png|max:5120',
+            'images.*' => [
+                'required',
+                new MixedImage(
+                    ImageMimes::getAllMimes(),
+                    config('MAX_IMAGE_SIZE', $this->maxSizeKb),
+                ),
+            ],
         ];
     }
 }

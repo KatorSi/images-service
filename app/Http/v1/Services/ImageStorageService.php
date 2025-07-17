@@ -2,17 +2,27 @@
 
 namespace App\Http\v1\Services;
 
+use App\Http\v1\Enums\ImageMimes;
+use App\Http\v1\Helpers\ImagePathGenerator;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ImageStorageService
 {
+    /** @var Filesystem */
     private Filesystem $disk;
 
-    public function __construct()
-    {
+    /** @var ImagePathGenerator */
+    private ImagePathGenerator $pathGenerator;
+
+    public function __construct(
+        ImagePathGenerator $imagePathGenerator,
+    ) {
         $this->disk = Storage::disk('public');
+        $this->pathGenerator = $imagePathGenerator;
     }
 
     /**
@@ -82,36 +92,6 @@ class ImageStorageService
     }
 
     /**
-     * Создает временную директорию с нужными правами
-     *
-     * @param string $path
-     * @return void
-     */
-    public function createDir(string $path): void
-    {
-        if (!$this->disk->exists($path)) {
-            $this->disk->makeDirectory($path);
-        }
-
-        $this->setDirPermissions($path);
-    }
-
-    public function setDirPermissions(string $path, int $permissions = 0777): void
-    {
-        $pathParts = explode('/', $path);
-        $currentPath = '';
-
-        foreach ($pathParts as $part) {
-            $currentPath .= $part.'/';
-            $fullPath = $this->disk->path(rtrim($currentPath, '/'));
-
-            if (is_dir($fullPath)) {
-                chmod($fullPath, $permissions);
-            }
-        }
-    }
-
-    /**
      * Возвращает url изображения
      *
      * @param string $path
@@ -120,5 +100,119 @@ class ImageStorageService
     public function getUrlByPath(string $path): string
     {
         return $this->disk->url($path);
+    }
+
+    /**
+     * Возвращает все пути для изображения
+     *
+     * @param string $productUuid
+     * @param int $typeId
+     * @param string $imageName
+     * @return Collection|null
+     */
+    public function getImagePaths(string $productUuid, int $typeId, string $imageName): ?Collection
+    {
+        $pattern = $this->pathGenerator->getPattern($productUuid, $typeId, $imageName);
+        $allFiles = $this->getAllFiles($productUuid);
+
+        return collect($allFiles)->filter(static function ($file) use ($pattern) {
+            return Str::is($pattern, $file);
+        });
+    }
+
+    /**
+     * Возвращает список всех путей изображения
+     *
+     * @param string $productId
+     * @param int $typeId
+     * @param string $name
+     * @return Collection
+     */
+    public function getAllImagePaths(string $productId, int $typeId, string $name): Collection
+    {
+        $imagePaths = collect();
+        foreach (ImageMimes::getAllMimes() as $mime) {
+            $imagePaths = $imagePaths->concat($this->getImagePaths(
+                $productId,
+                $typeId,
+                $name.'.'.$mime,
+            )->toArray());
+        }
+        return $imagePaths;
+    }
+
+    /**
+     * Возвращает все url'ы изображения
+     *
+     * @param string $productId
+     * @param int $typeId
+     * @param string $name
+     * @return Collection
+     */
+    public function getAllImageUrls(string $productId, int $typeId, string $name): Collection
+    {
+        $imageUrls = collect();
+        $imagePaths = $this->getAllImagePaths($productId, $typeId, $name);
+        foreach ($imagePaths as $imagePath) {
+            $imageUrls = $imageUrls->add($this->getUrlByPath($imagePath));
+        }
+        return $imageUrls;
+    }
+
+    /**
+     * Генерация пути к изображению
+     *
+     * @param string $productId
+     * @param int $typeId
+     * @param string $name
+     * @param array $dimension
+     * @param string $ext
+     * @return string
+     */
+    public function generateImagePath(string $productId, int $typeId, string $name, array $dimension, string $ext): string
+    {
+        return $this->pathGenerator->generatePath(
+            $productId,
+            $typeId,
+            $name,
+            $dimension,
+            $ext
+        );
+    }
+
+    /**
+     * Возвращает полный путь к файлу
+     *
+     * @param string $path
+     * @return string
+     */
+    public function getFullPath(string $path): string
+    {
+        return $this->disk->path($path);
+    }
+
+    /**
+     * Изменение формата файла в пути
+     *
+     * @param string $path
+     * @param string $extension
+     * @return string
+     */
+    public function changeExtensionPath(string $path, string $extension): string
+    {
+        return $this->pathGenerator->changeExtensionPath($path, $extension);
+    }
+
+    /**
+     * Изменение размера в пути к файлу
+     *
+     * @param string $originalPath
+     * @param array $oldDim
+     * @param array $newDim
+     * @return string
+     */
+    public function changeDimensionPath(string $originalPath, array $oldDim, array $newDim): string
+    {
+        return $this->pathGenerator->changeDimensionPath($originalPath, $oldDim, $newDim);
     }
 }

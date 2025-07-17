@@ -5,35 +5,39 @@ namespace App\Http\v1\Dto\Images;
 /**
  * DTO для изображений
  *
- * @property array<int, ImageDto> $images
- * @property string $uuid
- * @property string $name
- * @property string $path
+ * @property string $chainUuid
  * @property int $typeId
  * @property string $productId
- * @property string $mimeType
- * @property int $size
- * @property array<int, int> $dimensions
+ * @property array<int, ImageDto> $images
  */
 final class ImageResponseDTO
 {
-    public string $uuid;
+    /** @var string|null */
+    public ?string $chainUuid;
+
+    /** @var string */
     public string $productId;
+
+    /** @var int */
     public int $typeId;
+
+    /** @var array */
     public array $images;
+
+    /** @var array */
     public array $errors;
 
     /**
      * Конструктор класса DTO
      *
-     * @param string $uuid
+     * @param string|null $chainUuid
      * @param string $productId
      * @param int $typeId
      * @param array $images
      */
-    public function __construct(string $uuid, string $productId, int $typeId, array $images)
+    public function __construct(?string $chainUuid, string $productId, int $typeId, array $images)
     {
-        $this->uuid = $uuid;
+        $this->chainUuid = $chainUuid;
         $this->productId = $productId;
         $this->typeId = $typeId;
         $this->images = $images;
@@ -47,21 +51,10 @@ final class ImageResponseDTO
     public function toArray(): array
     {
         return [
-            'uuid' => $this->uuid,
+            'chainUuid' => $this->chainUuid,
             'productId' => $this->productId,
             'typeId' => $this->typeId,
             'images' => $this->images,
         ];
-    }
-
-    /**
-     * Добавляет ошибку в массив
-     *
-     * @param array<string, int|string> $error
-     * @return void
-     */
-    public function addError(array $error): void
-    {
-        $this->errors[] = $error;
     }
 }

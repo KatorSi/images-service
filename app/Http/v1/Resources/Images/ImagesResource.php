@@ -10,7 +10,7 @@ use OpenApi\Attributes as OA;
 /**
  * Вывод данных об изображении
  *
- * @property string $id
+ * @property string $uuid
  * @property string $name
  * @property string $productId
  * @property string $path
@@ -37,12 +37,13 @@ class ImagesResource extends OneResource
         $imageData = $this->resource;
 
         return [
-            'uuid' => $imageData['uuid'],
-            'name' => $imageData['name'],
-            'productId' => $imageData['productId'],
-            'path' => $imageData['path'],
-            'createdAt' => $imageData['createdAt'],
-            'updatedAt' => $imageData['updatedAt'],
+            'uuid' => $imageData->uuid,
+            'name' => $imageData->name,
+            'productId' => $imageData->productId,
+            'path' => $imageData->path,
+            'urls' => $imageData->urls,
+            'createdAt' => $imageData->createdAt,
+            'updatedAt' => $imageData->updatedAt,
         ];
     }
 }

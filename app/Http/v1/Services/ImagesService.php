@@ -4,6 +4,8 @@ namespace App\Http\v1\Services;
 
 use App\Http\v1\Dto\Images\CreateImageRequestDTO;
 use App\Http\v1\Dto\Images\DeleteImageRequestDTO;
+use App\Http\v1\Dto\Images\GetImageRequestDTO;
+use App\Http\v1\Dto\Images\GetImageResponseDTO;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
@@ -38,7 +40,14 @@ class ImagesService
         $product = Products::query()->findOrFail($dtoData['productId']);
         $dtoData['name'] = $product->name;
 
-        $imageRequestDto = $this->buildImageRequestDto($dtoData, $request->method());
+        $imageRequestDto = new CreateImageRequestDTO(
+            name: $product->name,
+            productId: $product->uuid,
+            typeId: $dtoData['typeId'],
+            images: $dtoData['images'],
+        );
+
+        // $this->buildImageRequestDto($dtoData, $request->method());
 
         return $this->imageProcessorService->createImages($imageRequestDto);
     }
@@ -54,16 +63,17 @@ class ImagesService
     {
         $this->checkUuid($uuid);
 
-        $image = Images::query()->findOrFail($uuid);
-
+        $image = Images::query()->findOrFail($uuid)->loadMissing('product');
         $dtoData = $request->validated();
-        $dtoData['typeId'] = $image->typeId;
-        $dtoData['name'] = $image->product()->first()->name;
-        $dtoData['productId'] = $image->productId;
-        $dtoData['imageId'] = $image->uuid;
 
-        /** @var UpdateImageRequestDTO $imageRequestDto */
-        $imageRequestDto = $this->buildImageRequestDto($dtoData, $request->method());
+        $imageRequestDto = new UpdateImageRequestDTO(
+            name: $image->product->name,
+            productId: $image->productId,
+            typeId: $image->typeId,
+            images: $dtoData['images'],
+            imageId: $uuid,
+        );
+        // $this->buildImageRequestDto($dtoData, $request->method());
 
         return $this->imageProcessorService->updateImage($imageRequestDto);
     }
@@ -81,12 +91,13 @@ class ImagesService
 
         $product = Products::query()->findOrFail($dtoData['productId']);
 
-        $dtoData['typeId'] = $typeId;
-        $dtoData['name'] = $product->name;
-        $dtoData['productId'] = $product->uuid;
-
-        /** @var UpdateImageRequestDTO $imageRequestDto */
-        $imageRequestDto = $this->buildImageRequestDto($dtoData, $request->method());
+        $imageRequestDto = new UpdateImageRequestDTO(
+            name: $product->name,
+            productId: $product->uuid,
+            typeId: $typeId,
+            images: $dtoData['images'],
+        );
+        // $this->buildImageRequestDto($dtoData, $request->method());
 
         return $this->imageProcessorService->updateImage($imageRequestDto);
     }
@@ -101,16 +112,16 @@ class ImagesService
     {
         $this->checkUuid($uuid);
 
-        $image = Images::query()->findOrFail($uuid);
+        $image = Images::query()->findOrFail($uuid)->loadMissing('product');
 
-        $product = $image->product()->first();
-        $dtoData['typeId'] = $image->typeId;
-        $dtoData['name'] = $product->name;
-        $dtoData['productId'] = $product->uuid;
-        $dtoData['imageId'] = $image->uuid;
-
-        /** @var DeleteImageRequestDTO $imageRequestDto */
-        $imageRequestDto = $this->buildImageRequestDto($dtoData, 'DELETE');
+        $imageRequestDto = new DeleteImageRequestDTO(
+            name: $image->product->name,
+            productId: $image->product->uuid,
+            typeId: $image->typeId,
+            images: [],
+            imageId: $image->uuid,
+        );
+        // $this->buildImageRequestDto($dtoData, 'DELETE');
 
         return $this->imageProcessorService->deleteImages($imageRequestDto);
     }
@@ -128,13 +139,13 @@ class ImagesService
 
         $product = Products::query()->findOrFail($productUuid);
 
-        $dtoData['typeId'] = $typeId;
-        $dtoData['name'] = $product->name;
-        $dtoData['productId'] = $product->uuid;
-        $dtoData['images'] = $product->images()->get();
-
-        /** @var DeleteImageRequestDTO $imageRequestDto */
-        $imageRequestDto = $this->buildImageRequestDto($dtoData, 'DELETE');
+        $imageRequestDto = new DeleteImageRequestDTO(
+            name: $product->name,
+            productId: $product->uuid,
+            typeId: $typeId,
+            images: [],
+        );
+        // $this->buildImageRequestDto($dtoData, 'DELETE');
 
         return $this->imageProcessorService->deleteImages($imageRequestDto);
     }
@@ -143,13 +154,21 @@ class ImagesService
      * Получает изображения товара
      *
      * @param string $uuid
-     * @return Images
+     * @return GetImageResponseDTO
      */
-    public function get(string $uuid): Images
+    public function get(string $uuid): GetImageResponseDTO
     {
         $this->checkUuid($uuid);
 
-        return Images::query()->findOrFail($uuid);
+        $imageRequestDto = new GetImageRequestDTO(
+            uuid: $uuid,
+            productId: null,
+            typeId: null,
+        );
+
+        // $this->buildImageRequestDto($dtoData, 'GET');
+
+        return $this->imageProcessorService->getImage($imageRequestDto);
     }
 
     /**
@@ -180,7 +199,7 @@ class ImagesService
      * @param string $method
      * @return ImageRequestDTO
      */
-    public function buildImageRequestDto(array $data, string $method): ImageRequestDTO
+    /*public function buildImageRequestDto(array $data, string $method): ImageRequestDTO
     {
         return match ($method) {
             'POST' => new CreateImageRequestDTO(
@@ -204,5 +223,5 @@ class ImagesService
                 imageId: $data['imageId'] ?? null
             ),
         };
-    }
+    }*/
 }

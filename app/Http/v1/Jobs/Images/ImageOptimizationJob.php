@@ -3,7 +3,6 @@
 namespace App\Http\v1\Jobs\Images;
 
 use App\Http\v1\Dto\Images\ImageDto;
-use App\Http\v1\Helpers\ImagePathGenerator;
 use App\Http\v1\Services\ImageManipulatorService;
 use App\Http\v1\Services\ImageStorageService;
 use Illuminate\Support\Facades\Log;
@@ -34,17 +33,15 @@ class ImageOptimizationJob extends BaseImageJob
      *
      * @param ImageManipulatorService $imageManipulator
      * @param ImageStorageService $imageStorage
-     * @param ImagePathGenerator $imagePathGenerator
      * @return void
      *
      * @throws Throwable
      */
     public function handle(
         ImageManipulatorService $imageManipulator,
-        ImageStorageService $imageStorage,
-        ImagePathGenerator $imagePathGenerator
+        ImageStorageService $imageStorage
     ): void {
-        parent::handle($imageManipulator, $imageStorage, $imagePathGenerator);
+        parent::handle($imageManipulator, $imageStorage);
 
         Log::info('Выполнение задания: '.$this->uuid);
         $this->updateChainStep('optimization', $this->toArray());

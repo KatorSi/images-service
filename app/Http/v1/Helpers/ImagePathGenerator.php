@@ -2,28 +2,13 @@
 
 namespace App\Http\v1\Helpers;
 
-use App\Http\v1\Enums\ImageMimes;
 use App\Http\v1\Enums\ImageType;
-use App\Http\v1\Services\ImageStorageService;
 use App\Models\Images;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ImagePathGenerator
 {
-    /** @var ImageStorageService */
-    private ImageStorageService $imageStorage;
-
-    /**
-     * @param ImageStorageService $imageStorage
-     */
-    public function __construct(ImageStorageService $imageStorage)
-    {
-        $this->imageStorage = $imageStorage;
-    }
-
     /**
      * Генерация путей для изображений
      *
@@ -54,22 +39,9 @@ class ImagePathGenerator
         return "/{$uuid}/{$type}/{$date}/{$width}x{$height}/{$filename}";
     }
 
-    /**
-     * Возвращает все пути для изображения
-     *
-     * @param string $productUuid
-     * @param int $typeId
-     * @param string $imageName
-     * @return Collection<int, string>|null
-     */
-    public function getImagePaths(string $productUuid, int $typeId, string $imageName): ?Collection
+    public function getPattern(string $productUuid, int $typeId, string $imageName): string
     {
-        $pattern = "{$productUuid}/{$typeId}/*/*/{$imageName}";
-        $allFiles = $this->imageStorage->getAllFiles($productUuid);
-
-        return collect($allFiles)->filter(static function ($file) use ($pattern) {
-            return Str::is($pattern, $file);
-        });
+        return "{$productUuid}/{$typeId}/*/*/{$imageName}";
     }
 
     /**
@@ -160,35 +132,5 @@ class ImagePathGenerator
         }
 
         return (int) $number + 1;
-    }
-
-    /**
-     * Возвращает полный путь к файлу
-     *
-     * @param string $path
-     * @return string
-     */
-    public function getFullPath(string $path): string
-    {
-        return Storage::disk('public')->path($path);
-    }
-
-    /**
-     * Возвращает список всех путей изображения
-     *
-     * @param Images $image
-     * @return Collection
-     */
-    public function getAllImagePaths(Images $image): Collection
-    {
-        $imagePaths = collect();
-        foreach (ImageMimes::getAllMimes() as $mime) {
-            $imagePaths = $imagePaths->concat($this->getImagePaths(
-                $image->productId,
-                $image->typeId,
-                $image->name.'.'.$mime,
-            )->toArray());
-        }
-        return $imagePaths;
     }
 }

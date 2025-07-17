@@ -2,7 +2,7 @@
 
 namespace App\Http\v1\Resources\Images;
 
-use App\Http\v1\Resources\OneResource;
+use App\Http\v1\Resources\ListResource;
 use App\Models\Images;
 use OpenApi\Attributes as OA;
 
@@ -11,7 +11,7 @@ use OpenApi\Attributes as OA;
     description: 'Список изображений для ответа',
     xml: new OA\Xml(name: 'ImagesListResource')
 )]
-class ImagesListResource extends OneResource
+class ImagesListResource extends ListResource
 {
     #[OA\Property(
         property: 'list',

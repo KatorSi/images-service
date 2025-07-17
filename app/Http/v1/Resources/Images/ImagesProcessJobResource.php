@@ -2,7 +2,6 @@
 
 namespace App\Http\v1\Resources\Images;
 
-use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Resources\BaseResource;
 use Illuminate\Http\Request;
 
@@ -19,11 +18,12 @@ class ImagesProcessJobResource extends BaseResource
      */
     public function toArray(Request $request): array
     {
-        /** @var CreateImagesRequest $request */
+        $resource = $this->resource;
+
         return [
-            'name' => $request->name,
-            'productId' => $request->productId,
-            'typeId' => $request->typeId,
+            'chainUuid' => $resource->chainUuid,
+            'productId' => $resource->productId,
+            'typeId' => $resource->typeId,
         ];
     }
 }
