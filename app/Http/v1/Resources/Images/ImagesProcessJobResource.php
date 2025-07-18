@@ -4,10 +4,15 @@ namespace App\Http\v1\Resources\Images;
 
 use App\Http\v1\Resources\BaseResource;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
 
 /**
  * Ресурс для возврата информации о задании обработки изображений
  */
+#[OA\Schema(
+    title: 'ImagesProcessJobResource',
+    xml: new OA\Xml(name: 'ImagesProcessJobResource')
+)]
 class ImagesProcessJobResource extends BaseResource
 {
     /**

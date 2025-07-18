@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Http\v1\Services\ImageStorageService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;

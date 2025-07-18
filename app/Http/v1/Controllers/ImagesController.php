@@ -9,9 +9,9 @@ use App\Http\v1\Resources\BaseResource;
 use App\Http\v1\Resources\Images\ImagesDtoResource;
 use App\Http\v1\Resources\Images\ImagesListResource;
 use App\Http\v1\Resources\Images\ImagesProcessJobResource;
-use App\Http\v1\Resources\Images\ImagesResource;
 use App\Http\v1\Responses\Response;
 use App\Http\v1\Services\ImagesService;
+use OpenApi\Attributes as OA;
 use Throwable;
 
 class ImagesController extends Controller
@@ -28,6 +28,48 @@ class ImagesController extends Controller
         $this->imagesService = $imagesService;
     }
 
+    #[OA\Post(
+        path: '/v1/images',
+        summary: 'Загрузить новое изображение',
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(ref: '#/components/schemas/CreateImagesRequest')
+        ),
+        tags: ['Images'],
+        responses: [
+            new OA\Response(
+                response: Response::HTTP_CREATED,
+                description: 'Успешное создание задач на загрузку изображений',
+                content: new OA\JsonContent(
+                    allOf: [
+                        new OA\Schema(ref: '#/components/schemas/WrapResponse'),
+                        new OA\Schema(
+                            properties: [
+                                new OA\Property(property: 'code', type: 'int', example: Response::HTTP_CREATED),
+                                new OA\Property(property: 'message', example: 'Задачи на загрузку изображений созданы'),
+                            ]
+                        ),
+                        new OA\Schema(ref: '#/components/schemas/ImagesProcessJobResource'),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: Response::HTTP_BAD_REQUEST,
+                description: 'Ошибка запроса',
+                content: new OA\JsonContent(
+                    allOf: [
+                        new OA\Schema(
+                            properties: [
+                                new OA\Property(property: 'code', type: 'string', example: Response::HTTP_BAD_REQUEST),
+                                new OA\Property(property: 'message', type: 'string', example: 'Ошибка запроса'),
+                            ],
+                        ),
+                        new OA\Schema(ref: '#/components/schemas/WrapResponse'),
+                    ]
+                )
+            ),
+        ]
+    )]
     /**
      * Метод создания/загрузки изображения
      *

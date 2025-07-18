@@ -1,8 +1,8 @@
 {
     "openapi": "3.0.0",
     "info": {
-        "title": "Seller API",
-        "description": "Api методы",
+        "title": "Catalog API",
+        "description": "Api методы каталога телеаптеки",
         "version": "1.0.0"
     },
     "paths": {
@@ -21,15 +21,699 @@
                     "description": "Pak Sandbox"
                 }
             ]
+        },
+        "/v1/images": {
+            "post": {
+                "tags": [
+                    "Images"
+                ],
+                "summary": "Загрузить новое изображение",
+                "description": "Метод создания/загрузки изображения",
+                "operationId": "bdd6be56dff5b8c4ab8b0f0e9e00b409",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateImagesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Успешное создание задач на загрузку изображений",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/WrapResponse"
+                                        },
+                                        {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "integer",
+                                                    "example": 201
+                                                },
+                                                "message": {
+                                                    "example": "Задачи на загрузку изображений созданы"
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ImagesProcessJobResource"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка запроса",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": 400
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "Ошибка запроса"
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/WrapResponse"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products": {
+            "get": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Метод получения списка продуктов",
+                "operationId": "5a4319172a851cf90dc01c584425e7bf",
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Номер страницы в списке продуктов"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK. Список продуктов",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/WrapResponse"
+                                        },
+                                        {
+                                            "properties": {
+                                                "body": {
+                                                    "$ref": "#/components/schemas/ProductsListResource"
+                                                },
+                                                "message": {
+                                                    "example": "Товары получены"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found. Ресурс не найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 404,
+                                    "message": "Ресурс не найден"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Метод создания продукта",
+                "operationId": "dcef618832ed0fd2fa9b6dd1c26b93fc",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateProductsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created. Товар создан",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/WrapResponse"
+                                        },
+                                        {
+                                            "properties": {
+                                                "body": {
+                                                    "$ref": "#/components/schemas/ProductsResource"
+                                                },
+                                                "message": {
+                                                    "example": "Товар успешно создан"
+                                                },
+                                                "code": {
+                                                    "example": 201
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden. Нет прав на выполнение операции",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 403,
+                                    "message": "Нет прав на выполнение операции"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict. Товар уже существует",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 409,
+                                    "message": "Товар уже существует"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/products/{id}": {
+            "get": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Метод получения конкретного продукта",
+                "operationId": "8fc08c237d234dce2f124cce242baf46",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Идентификатор товара",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK. Товар найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/WrapResponse"
+                                        },
+                                        {
+                                            "properties": {
+                                                "body": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/ProductsResource"
+                                                    }
+                                                },
+                                                "message": {
+                                                    "example": "Товар найден"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden. Нет прав на выполнение операции",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 403,
+                                    "message": "Нет прав на выполнение операции"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found. Ресурс не найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 404,
+                                    "message": "Товар не найден"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Метод удаления продукта",
+                "operationId": "6ac85b55684a9f6ec37c506c6e59a2a0",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "Идентификатор товара на удаление",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted. Товар удален",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/WrapResponse"
+                                        },
+                                        {
+                                            "properties": {
+                                                "body": {
+                                                    "$ref": "#/components/schemas/ProductsResource"
+                                                },
+                                                "message": {
+                                                    "example": "Товар успешно удален"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden. Нет прав на выполнение операции",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 403,
+                                    "message": "Нет прав на выполнение операции"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found. Товар не найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 404,
+                                    "message": "Товар не найден"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Метод обновления продукта",
+                "operationId": "58785c58e39bf91c9a8c21d606262cf4",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "ИД товара",
+                        "required": true,
+                        "example": "01970c53-96e3-72a4-b12f-6e258439321f"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProductsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated. Товар обновлен",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/WrapResponse"
+                                        },
+                                        {
+                                            "properties": {
+                                                "body": {
+                                                    "$ref": "#/components/schemas/ProductsResource"
+                                                },
+                                                "message": {
+                                                    "example": "Товар успешно изменен"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden. Нет прав на выполнение операции",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 403,
+                                    "message": "Нет прав на выполнение операции"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found. Товар не найден",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WrapResponse"
+                                },
+                                "example": {
+                                    "success": false,
+                                    "code": 404,
+                                    "message": "Товар не найден"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
         "schemas": {
+            "CreateImagesRequest": {
+                "title": "CreateImagesRequest",
+                "description": "Запрос на создание(загрузку) нового изображения",
+                "required": [
+                    "productId",
+                    "typeId",
+                    "images"
+                ],
+                "xml": {
+                    "name": "CreateImagesRequest"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ImagesRequest"
+                    }
+                ]
+            },
+            "ImagesRequest": {
+                "title": "ImagesRequest",
+                "properties": {
+                    "name": {
+                        "description": "Название",
+                        "type": "string",
+                        "example": "фото на память.jpg"
+                    },
+                    "productId": {
+                        "description": "Идентификатор привязанного товара",
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "path": {
+                        "description": "относительный путь до изображения",
+                        "type": "string",
+                        "example": "path/to/image/folder"
+                    },
+                    "createdAt": {
+                        "description": "Дата создания товара",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "updatedAt": {
+                        "description": "Дата обновления товара",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "deletedAt": {
+                        "description": "Дата удаления товара",
+                        "type": "integer",
+                        "example": null
+                    }
+                },
+                "type": "object",
+                "xml": {
+                    "name": "Images request"
+                }
+            },
+            "UpdateImageByIdRequest": {
+                "title": "UpdateByImageIdImagesRequest",
+                "description": "Запрос на обновление конкретного изображения",
+                "xml": {
+                    "name": "Update image by id"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/UpdateImageRequest"
+                    }
+                ]
+            },
+            "UpdateImageByTypeRequest": {
+                "title": "UpdateByImageTypeRequest",
+                "description": "Запрос на обновление изображений",
+                "xml": {
+                    "name": "Update image by type"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/UpdateImageRequest"
+                    }
+                ]
+            },
+            "UpdateImageRequest": {
+                "title": "UpdateRequest",
+                "description": "Базовый запрос на обновление изображения/й",
+                "xml": {
+                    "name": "Update image"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ImagesRequest"
+                    }
+                ]
+            },
+            "CreateProductsRequest": {
+                "title": "CreateProductsRequest",
+                "description": "Запрос на создание нового товара",
+                "required": [
+                    "name",
+                    "categoryId",
+                    "activeIngredient",
+                    "dosage",
+                    "manufacturer",
+                    "country",
+                    "primaryPacking",
+                    "releaseForm"
+                ],
+                "xml": {
+                    "name": "Create products request"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ProductsRequest"
+                    }
+                ]
+            },
+            "ProductsRequest": {
+                "title": "ProductRequest",
+                "properties": {
+                    "name": {
+                        "description": "Название товара",
+                        "type": "string",
+                        "example": "Транидаб, 150 мг, капсулы, 60 шт."
+                    },
+                    "categoryId": {
+                        "description": "Идентификатор категории",
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "activeIngredient": {
+                        "description": "uuid активного ингредиента",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "dosage": {
+                        "description": "Дозировка",
+                        "type": "string",
+                        "example": "70 мг"
+                    },
+                    "manufacturer": {
+                        "description": "uuid производителя",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "country": {
+                        "description": "uuid страны",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "primaryPacking": {
+                        "description": "uud формата упаковки",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "releaseForm": {
+                        "description": "uuid формата товара",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "isPrescription": {
+                        "description": "Признак выпуска по рецепту",
+                        "type": "boolean",
+                        "example": false
+                    }
+                },
+                "type": "object",
+                "xml": {
+                    "name": "Product request"
+                }
+            },
+            "UpdateProductsRequest": {
+                "title": "UpdateProductsRequest",
+                "description": "Запрос на создание нового товара",
+                "xml": {
+                    "name": "Update products request"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ProductsRequest"
+                    }
+                ]
+            },
             "BaseResource": {
                 "title": "Base Resource",
                 "description": "Базовый ресурс для всех ресурсов",
                 "xml": {
                     "name": "BaseResource"
+                }
+            },
+            "ImagesDtoResource": {
+                "title": "Images DTO Resource",
+                "description": "Данные о dto изображения для ответа",
+                "xml": {
+                    "name": "ImagesDtoResource"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/BaseResource"
+                    }
+                ]
+            },
+            "ImagesListResource": {
+                "title": "Images List Resource",
+                "description": "Список изображений для ответа",
+                "type": "object",
+                "xml": {
+                    "name": "ImagesListResource"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ListResource"
+                    },
+                    {
+                        "properties": {
+                            "list": {
+                                "description": "Список изображений",
+                                "type": "array",
+                                "items": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Images"
+                                    }
+                                }
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            },
+            "ImagesProcessJobResource": {
+                "title": "ImagesProcessJobResource",
+                "description": "Ресурс для возврата информации о задании обработки изображений",
+                "xml": {
+                    "name": "ImagesProcessJobResource"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/BaseResource"
+                    }
+                ]
+            },
+            "ImagesResource": {
+                "title": "Images Resource",
+                "description": "Данные об изображении для ответа",
+                "xml": {
+                    "name": "ImagesResource"
                 }
             },
             "ListResource": {
@@ -65,6 +749,109 @@
                     "name": "ListResource"
                 }
             },
+            "ProductsListResource": {
+                "title": "Products List Resource",
+                "description": "Список товаров",
+                "type": "object",
+                "xml": {
+                    "name": "ProductsListResource"
+                },
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/ListResource"
+                    },
+                    {
+                        "properties": {
+                            "list": {
+                                "description": "Список товаров",
+                                "type": "array",
+                                "items": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/Products"
+                                    }
+                                }
+                            }
+                        },
+                        "type": "object"
+                    }
+                ]
+            },
+            "ProductsResource": {
+                "title": "Product Resource",
+                "description": "Данные товара для ответа",
+                "properties": {
+                    "id": {
+                        "description": "Идентификатор",
+                        "type": "uuid",
+                        "example": "01970c53-96e3-72a4-b12f-6e258439321f"
+                    },
+                    "name": {
+                        "description": "Название товара",
+                        "type": "string",
+                        "example": "Транидаб, 150 мг, капсулы, 60 шт."
+                    },
+                    "categoryId": {
+                        "description": "Идентификатор категории",
+                        "type": "uuid",
+                        "example": "01970c53-96e3-72a4-b12f-6e258439321f"
+                    },
+                    "activeIngredient": {
+                        "description": "uuid активного ингредиента",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "dosage": {
+                        "description": "Дозировка",
+                        "type": "string",
+                        "example": "70 мг"
+                    },
+                    "manufacturer": {
+                        "description": "uuid производителя",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "country": {
+                        "description": "uuid страны",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "primaryPacking": {
+                        "description": "uud формата упаковки",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "releaseForm": {
+                        "description": "uuid формата товара",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "isPrescription": {
+                        "description": "Признак выпуска по рецепту",
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "createdAt": {
+                        "description": "Дата создания",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "updatedAt": {
+                        "description": "Дата обновления",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "deletedAt": {
+                        "description": "Дата удаления",
+                        "type": "integer",
+                        "example": null
+                    }
+                },
+                "type": "object",
+                "xml": {
+                    "name": "ProductResource"
+                }
+            },
             "WrapResponse": {
                 "title": "Wrapper Response",
                 "description": "Стандартный враппер",
@@ -93,6 +880,136 @@
                 "xml": {
                     "name": "WrapResponse"
                 }
+            },
+            "Images": {
+                "title": "Images Model",
+                "description": "Модель изображений",
+                "properties": {
+                    "uuid": {
+                        "description": "Идентификатор изображения",
+                        "type": "uuid",
+                        "example": "01970c53-96e3-72a4-b12f-6e258439321f"
+                    },
+                    "name": {
+                        "description": "Название",
+                        "type": "string",
+                        "example": "фото на память.jpg"
+                    },
+                    "productId": {
+                        "description": "Идентификатор привязанного товара",
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "path": {
+                        "description": "Путь до изображения",
+                        "type": "string",
+                        "example": "path/to/image/folder"
+                    },
+                    "extension": {
+                        "description": "Формат изображения",
+                        "type": "string",
+                        "example": "jpg"
+                    },
+                    "dimension": {
+                        "description": "Разрешение изображения",
+                        "type": "string",
+                        "example": "800x600"
+                    },
+                    "createdAt": {
+                        "description": "Дата создания товара",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "updatedAt": {
+                        "description": "Дата обновления товара",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "deletedAt": {
+                        "description": "Дата удаления товара",
+                        "type": "integer",
+                        "example": null
+                    }
+                },
+                "type": "object",
+                "xml": {
+                    "name": "Images"
+                }
+            },
+            "Products": {
+                "title": "Products Model",
+                "description": "Модель товара",
+                "properties": {
+                    "uuid": {
+                        "description": "Идентификатор товара",
+                        "type": "uuid",
+                        "example": "01970c53-96e3-72a4-b12f-6e258439321f"
+                    },
+                    "name": {
+                        "description": "Название товара",
+                        "type": "string",
+                        "example": "Транидаб, 150 мг, капсулы, 60 шт."
+                    },
+                    "categoryId": {
+                        "description": "Идентификатор категории",
+                        "type": "string",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "activeIngredient": {
+                        "description": "uuid активного ингредиента",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "dosage": {
+                        "description": "Дозировка",
+                        "type": "string",
+                        "example": "70 мг"
+                    },
+                    "manufacturer": {
+                        "description": "uuid производителя",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "country": {
+                        "description": "uuid страны",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "primaryPacking": {
+                        "description": "uud формата упаковки",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "releaseForm": {
+                        "description": "uuid формата товара",
+                        "type": "uuid",
+                        "example": "550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "isPrescription": {
+                        "description": "Признак выпуска по рецепту",
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "createdAt": {
+                        "description": "Дата создания товара",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "updatedAt": {
+                        "description": "Дата обновления товара",
+                        "type": "integer",
+                        "example": 1747829746
+                    },
+                    "deletedAt": {
+                        "description": "Дата удаления товара",
+                        "type": "integer",
+                        "example": null
+                    }
+                },
+                "type": "object",
+                "xml": {
+                    "name": "Products"
+                }
             }
         },
         "securitySchemes": {
@@ -104,5 +1021,14 @@
             }
         }
     },
-    "tags": []
+    "tags": [
+        {
+            "name": "Images",
+            "description": "Images"
+        },
+        {
+            "name": "Products",
+            "description": "Products"
+        }
+    ]
 }

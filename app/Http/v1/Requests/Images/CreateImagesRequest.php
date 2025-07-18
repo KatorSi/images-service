@@ -7,6 +7,7 @@ use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
 use App\Http\v1\Rules\MixedImage;
 use App\Models\Images;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use OpenApi\Attributes as OA;
@@ -16,7 +17,7 @@ use OpenApi\Attributes as OA;
  *
  * @property string $productId
  * @property int $typeId
- * @property array<int, mixed> $images
+ * @property array<int, UploadedFile|string> $images
  */
 #[OA\Schema(
     title: 'CreateImagesRequest',
@@ -25,7 +26,7 @@ use OpenApi\Attributes as OA;
         'typeId',
         'images',
     ],
-    xml: new OA\Xml(name: 'Create images request')
+    xml: new OA\Xml(name: 'CreateImagesRequest')
 )]
 class CreateImagesRequest extends ImagesRequest
 {
