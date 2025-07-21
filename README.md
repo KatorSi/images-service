@@ -13,7 +13,7 @@
 
 ## Для console команд
 
-Для красивых консольных форм добавлен [Prompts](https://laravel.com/docs/12.x/prompts) 
+Для красивых консольных форм добавлен [Prompts](https://laravel.com/docs/12.x/prompts)
 
 ## Для тестирования
 
@@ -31,6 +31,8 @@
 Для деплоя необходимо выполнить команды:\
 `php artisan make:queue-table` - создание таблиц для очередей\
 `php artisan make:queue-batches-table` - создание таблиц для пакетной обработки задач\
+`php artisan cache:table` - создание таблицы с кэшем\
+`php artisan migrate` - выполнение миграций\
 `php artisan storage:link` - для создания ссылки на директорию хранения и изображений в /public
 
 Для работы задач по обработке изображений нужно запустить очереди командой:

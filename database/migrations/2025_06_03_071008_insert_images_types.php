@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 return new class() extends Migration
 {
     /** @var string */
-    private string $table = 'images_types';
+    private string $table = 'image_types';
 
     /**
      * Run the migrations.

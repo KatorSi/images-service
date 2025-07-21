@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-class ImagesTypes extends BaseModel
+class ImageTypes extends BaseModel
 {
     /** Таблица в БД */
-    protected $table = 'images_types';
+    protected $table = 'image_types';
 
     /** @var array<int, string> */
     public $guarded = [];

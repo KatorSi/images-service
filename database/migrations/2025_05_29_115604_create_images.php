@@ -24,15 +24,15 @@ return new class() extends Migration
             $table->bigInteger('updated_at')->nullable();
 
             $table->foreign('type_id')
-                ->references('uuid')
+                ->references('id')
                 ->on('image_types')
-                ->onUpdate('cascade')
-                ->onDelete('cascade');
+                ->onUpdate('restrict')
+                ->onDelete('restrict');
             $table->foreign('product_id')
                 ->references('uuid')
                 ->on('products')
-                ->onUpdate('cascade')
-                ->onDelete('cascade');
+                ->onUpdate('restrict')
+                ->onDelete('restrict');
         });
     }
 
