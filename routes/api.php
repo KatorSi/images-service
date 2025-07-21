@@ -12,16 +12,16 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('products/{id}', 'get')->name('get');
         Route::delete('products/{id}', 'delete')->name('delete');
     });
-});
 
-Route::controller(ImagesController::class)->group(function () {
-    Route::get('images/{uuid}', 'get');
-    Route::get('images/{productUuid}/{typeId}', 'getAll');
-    Route::post('images', 'create');
-    Route::patch('images/{uuid}', 'update');
-    Route::put('images/{productId}/{type}', 'updateAll');
-    Route::delete('images/{uuid}', 'delete');
-    Route::delete('images/{productUuid}/{typeId}', 'deleteAll');
+    Route::controller(ImagesController::class)->name('images.')->group(function () {
+        Route::get('images/{uuid}', 'get')->name('get');
+        Route::get('images/{productUuid}/{typeId}', 'getAll')->name('getAll');
+        Route::post('images', 'create')->name('create');
+        Route::patch('images/{uuid}', 'update')->name('update');
+        Route::put('images/{productId}/{type}', 'updateAll')->name('updateAll');
+        Route::delete('images/{uuid}', 'delete')->name('delete');
+        Route::delete('images/{productUuid}/{typeId}', 'deleteAll')->name('deleteAll');
+    });
 });
 
 // Route::get('cards', [\App\Http\v1\Controllers\CardsApiController::class, 'cards'])->middleware('auth.restapi');
