@@ -10,44 +10,6 @@ use OpenApi\Attributes as OA;
  * Базовый запрос к методам изображений
  *
  */
-/*#[OA\Schema(
-    schema: 'ImagesRequest',
-    title: 'ImagesRequest',
-    properties: [
-        new OA\Property(
-            property: 'typeId',
-            description: 'Тип изображения',
-            type: 'int',
-            example: 3
-        ),
-        new OA\Property(
-            property: 'productId',
-            description: 'Идентификатор товара',
-            type: 'string',
-            example: '550e8400-e29b-41d4-a716-446655440000',
-        ),
-        new OA\Property(
-            property: 'images',
-            description: 'Массив изображений',
-            type: 'array',
-            items: new OA\Items(
-                oneOf: [
-                    new OA\Schema(
-                        description: 'base64-строка',
-                        type: 'string',
-                        format: 'byte',
-                    ),
-                    new OA\Schema(
-                        description: 'Файл отправленный через form-data',
-                        type: 'string',
-                        format: 'binary'
-                    ),
-                ]
-            )
-        ),
-    ],
-    xml: new OA\Xml(name: 'ImagesRequest')
-)]*/
 class ImagesRequest extends FormRequest
 {
     #[OA\Parameter(

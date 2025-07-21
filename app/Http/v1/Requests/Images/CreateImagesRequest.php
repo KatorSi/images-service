@@ -30,6 +30,37 @@ use OpenApi\Attributes as OA;
 )]
 class CreateImagesRequest extends ImagesRequest
 {
+    #[OA\Property(
+        property: 'productId',
+        description: 'Идентификатор товара',
+        type: 'uuid',
+        example: '0197c49b-4a17-73bd-93a7-ed8dfddbee01'
+    )]
+    #[OA\Property(
+        property: 'typeId',
+        description: 'Тип изображений',
+        type: 'int',
+        example: 3
+    )]
+    #[OA\Property(
+        property: 'images',
+        description: 'Массив изображений',
+        type: 'array',
+        items: new OA\Items(
+            oneOf: [
+                new OA\Schema(
+                    description: 'base64-строка',
+                    type: 'string',
+                    format: 'byte',
+                ),
+                new OA\Schema(
+                    description: 'Файл отправленный через form-data',
+                    type: 'string',
+                    format: 'binary'
+                ),
+            ]
+        )
+    )]
     /**
      * Дополнительная валидация после обработки основных правил
      *
