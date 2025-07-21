@@ -10,7 +10,9 @@ use OpenApi\Attributes as OA;
  * @property array $images
  */
 #[OA\Schema(
-    title: 'UpdateByImageIdImagesRequest',
-    xml: new OA\Xml(name: 'Update image by id')
+    schema: 'UpdateImageByIdRequest',
+    title: 'UpdateImageByIdRequest',
+    description: 'Обновление изображения по uuid',
+    xml: new OA\Xml(name: 'UpdateImageByIdRequest')
 )]
 class UpdateImageByIdRequest extends UpdateImageRequest {}

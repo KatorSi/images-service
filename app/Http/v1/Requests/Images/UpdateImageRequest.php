@@ -17,6 +17,26 @@ use OpenApi\Attributes as OA;
 )]
 class UpdateImageRequest extends ImagesRequest
 {
+    #[OA\Property(
+        property: 'images',
+        description: 'Массив изображений',
+        type: 'array',
+        items: new OA\Items(
+            oneOf: [
+                new OA\Schema(
+                    description: 'base64-строка',
+                    type: 'string',
+                    format: 'byte',
+                ),
+                new OA\Schema(
+                    description: 'Файл отправленный через form-data',
+                    type: 'string',
+                    format: 'binary'
+                ),
+            ]
+        )
+    )]
+
     /**
      * Список правил валидации для запроса.
      *

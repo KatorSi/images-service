@@ -23,66 +23,68 @@ use OpenApi\Attributes as OA;
  * @property int $updatedAt
  */
 #[OA\Schema(
-    title: 'Images Model',
-    xml: new OA\Xml(name: 'Images')
+    schema: 'Images',
+    title: 'Images',
+    description: 'Модель изображения',
+    properties: [
+        new OA\Property(
+            property: 'uuid',
+            description: 'Идентификатор изображения',
+            type: 'uuid',
+            example: '01970c53-96e3-72a4-b12f-6e258439321f'
+        ),
+        new OA\Property(
+            property: 'name',
+            description: 'Название',
+            type: 'string',
+            example: 'foto_na_pamyat.jpg'
+        ),
+        new OA\Property(
+            property: 'productId',
+            description: 'Идентификатор привязанного товара',
+            type: 'string',
+            example: '550e8400-e29b-41d4-a716-446655440000',
+        ),
+        new OA\Property(
+            property: 'path',
+            description: 'Путь до изображения',
+            type: 'string',
+            example: 'path/to/image/folder',
+        ),
+        new OA\Property(
+            property: 'extension',
+            description: 'Формат изображения',
+            type: 'string',
+            example: 'jpg',
+        ),
+        new OA\Property(
+            property: 'dimension',
+            description: 'Разрешение изображения',
+            type: 'string',
+            example: '800x600',
+        ),
+        new OA\Property(
+            property: 'createdAt',
+            description: 'Дата создания товара',
+            type: 'integer',
+            example: 1747829746,
+        ),
+        new OA\Property(
+            property: 'updatedAt',
+            description: 'Дата обновления товара',
+            type: 'integer',
+            example: 1747829746,
+        ),
+        new OA\Property(
+            property: 'deletedAt',
+            description: 'Дата удаления товара',
+            type: 'integer',
+            example: null,
+        ),
+    ],
 )]
 class Images extends BaseModel
 {
-    #[OA\Property(
-        property: 'uuid',
-        description: 'Идентификатор изображения',
-        type: 'uuid',
-        example: '01970c53-96e3-72a4-b12f-6e258439321f'
-    )]
-    #[OA\Property(
-        property: 'name',
-        description: 'Название',
-        type: 'string',
-        example: 'фото на память.jpg'
-    )]
-    #[OA\Property(
-        property: 'productId',
-        description: 'Идентификатор привязанного товара',
-        type: 'string',
-        example: '550e8400-e29b-41d4-a716-446655440000',
-    )]
-    #[OA\Property(
-        property: 'path',
-        description: 'Путь до изображения',
-        type: 'string',
-        example: 'path/to/image/folder',
-    )]
-    #[OA\Property(
-        property: 'extension',
-        description: 'Формат изображения',
-        type: 'string',
-        example: 'jpg',
-    )]
-    #[OA\Property(
-        property: 'dimension',
-        description: 'Разрешение изображения',
-        type: 'string',
-        example: '800x600',
-    )]
-    #[OA\Property(
-        property: 'createdAt',
-        description: 'Дата создания товара',
-        type: 'integer',
-        example: 1747829746,
-    )]
-    #[OA\Property(
-        property: 'updatedAt',
-        description: 'Дата обновления товара',
-        type: 'integer',
-        example: 1747829746,
-    )]
-    #[OA\Property(
-        property: 'deletedAt',
-        description: 'Дата удаления товара',
-        type: 'integer',
-        example: null,
-    )]
-
     /** Таблица в БД */
     protected $table = 'images';
 

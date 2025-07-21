@@ -14,10 +14,10 @@ Route::controller(ProductsController::class)->group(function () {
 
 Route::controller(ImagesController::class)->group(function () {
     Route::get('images/{uuid}', 'get');
-    Route::get('images/{productUuid}/{typeId}', 'get');
+    Route::get('images/{productUuid}/{typeId}', 'getAll');
     Route::post('images', 'create');
     Route::patch('images/{uuid}', 'update');
-    Route::put('images/{type}', 'updateAll');
+    Route::put('images/{productId}/{type}', 'updateAll');
     Route::delete('images/{uuid}', 'delete');
     Route::delete('images/{productUuid}/{typeId}', 'deleteAll');
 });

@@ -6,7 +6,6 @@ use App\Http\v1\Dto\Images\CreateImageRequestDTO;
 use App\Http\v1\Dto\Images\DeleteImageRequestDTO;
 use App\Http\v1\Dto\Images\GetImageRequestDTO;
 use App\Http\v1\Dto\Images\GetImageResponseDTO;
-use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
@@ -15,7 +14,6 @@ use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
 use App\Models\Images;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 class ImagesService
 {
@@ -78,15 +76,18 @@ class ImagesService
     /**
      * Обновление изображений конкретного типа
      *
+     * @param string $productId
      * @param int $typeId
      * @param UpdateImageByTypeRequest $request
      * @return ImageResponseDTO
      */
-    public function updateAll(int $typeId, UpdateImageByTypeRequest $request): ImageResponseDTO
+    public function updateAll(string $productId, int $typeId, UpdateImageByTypeRequest $request): ImageResponseDTO
     {
+        $this->checkUuid($productId);
+
         $dtoData = $request->validated();
 
-        $product = Products::query()->findOrFail($dtoData['productId']);
+        $product = Products::query()->findOrFail($productId);
 
         $imageRequestDto = new UpdateImageRequestDTO(
             name: $product->name,
@@ -168,19 +169,25 @@ class ImagesService
      *
      * @param string $productUuid
      * @param int $typeId
-     * @return LengthAwarePaginator
+     * @return array<int, GetImageResponseDTO>
      */
-    public function getAll(string $productUuid, int $typeId): LengthAwarePaginator
+    public function getAll(string $productUuid, int $typeId): array
     {
         $this->checkUuid($productUuid);
 
         $product = Products::query()->findOrFail($productUuid);
+        $images = $product->images()->where(['type_id' => $typeId])->get();
+        $imagesDtos = [];
+        /** @var Images $image */
+        foreach ($images as $image) {
+            $imageRequestDto = new GetImageRequestDTO(
+                uuid: $image->uuid,
+                productId: $product->uuid,
+                typeId: $image->typeId,
+            );
+            $imagesDtos[] = $this->imageProcessorService->getImage($imageRequestDto);
+        }
 
-        return $product->images()->where('typeId', $typeId)->paginate(
-            500,
-            ['*'],
-            'page',
-            1
-        );
+        return $imagesDtos;
     }
 }
