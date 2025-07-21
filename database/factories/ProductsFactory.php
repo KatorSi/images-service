@@ -34,9 +34,7 @@ class ProductsFactory extends Factory
             'primaryPacking' => fake()->uuid(),
             'releaseForm' => fake()->uuid(),
             'isPrescription' => fake()->boolean(),
-            'createdAt' => now(),
-            'updatedAt' => now(),
-            'deletedAt' => null
+            'deletedAt' => null,
         ];
     }
 }

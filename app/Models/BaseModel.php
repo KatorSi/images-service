@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -15,14 +16,17 @@ use Illuminate\Support\Str;
  * @see BaseModel::scopeNotDeleted()
  *
  * @method static EloquentBuilder|BaseModel notDeleted()
+ *
+ * @see BaseModel::scopeActive()
+ *
+ * @method static EloquentBuilder|BaseModel active()
  */
 class BaseModel extends Model
 {
-    use HasFactory;
     use HasUuids;
 
     /**
-     * Указывает, должны ли атрибуты модели быть в snake_case
+     * Указывает, должны ли атрибуты модели быть в snake_case.
      *
      * @var bool
      */
@@ -44,43 +48,30 @@ class BaseModel extends Model
     public $timestamps = true;
 
     /**
-     * Указывает первичный ключ таблицы
+     * Текущий сценарий выполнения операции
      *
-     * @var string
+     * @var string|null
      */
-    protected $primaryKey = 'id';
-
-    /**
-     * Тип первичного ключа
-     *
-     * @var string
-     */
-    protected $keyType = 'string';
-
-    /**
-     * Указывает, инкрементное ли поле первичного ключа
-     *
-     * @var bool
-     */
-    public $incrementing = false;
+    protected ?string $scenario = null;
 
     /**
      * Создает новый экземпляр построителя запросов Eloquent для модели.
      * Этот метод переопределен для применения пользовательского построителя
      * запросов, который преобразует имена столбцов из camelCase в snake_case.
      *
-     * @param QueryBuilder $query Базовый построитель запросов
+     * @param  QueryBuilder  $query  Базовый построитель запросов
      * @return EloquentBuilder Новый построитель запросов Eloquent
      */
     public function newEloquentBuilder($query): EloquentBuilder
     {
+
         return new class($query) extends EloquentBuilder
         {
             /**
              * Добавляет условие where к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $column
+             * @param string|array<int, string>|Expression $column
              * @param string|null $operator
              * @param mixed $value
              * @param string $boolean
@@ -90,6 +81,10 @@ class BaseModel extends Model
             {
                 if (is_string($column)) {
                     $column = Str::snake($column);
+                } elseif (is_array($column)) {
+                    $column = array_map(static function ($value) {
+                        return is_string($value) ? Str::snake($value) : $value;
+                    }, $column);
                 }
 
                 return parent::where($column, $operator, $value, $boolean);
@@ -99,7 +94,7 @@ class BaseModel extends Model
              * Добавляет условие whereIn к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $column
+             * @param string|array<int, string>|Expression $column
              * @param mixed $values
              * @param string $boolean
              * @param bool $not
@@ -109,6 +104,10 @@ class BaseModel extends Model
             {
                 if (is_string($column)) {
                     $column = Str::snake($column);
+                } elseif (is_array($column)) {
+                    $column = array_map(static function ($value) {
+                        return is_string($value) ? Str::snake($value) : $value;
+                    }, $column);
                 }
 
                 return parent::whereIn($column, $values, $boolean, $not);
@@ -118,7 +117,7 @@ class BaseModel extends Model
              * Добавляет условие whereNotIn к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $column
+             * @param string|array<int, string>|Expression $column
              * @param mixed $values
              * @param string $boolean
              * @return EloquentBuilder
@@ -127,6 +126,10 @@ class BaseModel extends Model
             {
                 if (is_string($column)) {
                     $column = Str::snake($column);
+                } elseif (is_array($column)) {
+                    $column = array_map(static function ($value) {
+                        return is_string($value) ? Str::snake($value) : $value;
+                    }, $column);
                 }
 
                 return parent::whereNotIn($column, $values, $boolean);
@@ -136,7 +139,7 @@ class BaseModel extends Model
              * Добавляет условие orWhere к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $column
+             * @param string|array<int, string>|Expression $column
              * @param string|null $operator
              * @param mixed $value
              * @return EloquentBuilder
@@ -145,6 +148,10 @@ class BaseModel extends Model
             {
                 if (is_string($column)) {
                     $column = Str::snake($column);
+                } elseif (is_array($column)) {
+                    $column = array_map(static function ($value) {
+                        return is_string($value) ? Str::snake($value) : $value;
+                    }, $column);
                 }
 
                 return parent::orWhere($column, $operator, $value);
@@ -154,7 +161,7 @@ class BaseModel extends Model
              * Добавляет условие whereBetween к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $column
+             * @param string|array<int, string>|Expression $column
              * @param array $values
              * @param string $boolean
              * @param bool $not
@@ -164,6 +171,10 @@ class BaseModel extends Model
             {
                 if (is_string($column)) {
                     $column = Str::snake($column);
+                } elseif (is_array($column)) {
+                    $column = array_map(static function ($value) {
+                        return is_string($value) ? Str::snake($value) : $value;
+                    }, $column);
                 }
 
                 return parent::whereBetween($column, $values, $boolean, $not);
@@ -173,7 +184,7 @@ class BaseModel extends Model
              * Добавляет условие whereNull к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $columns
+             * @param string|array<int, string>|Expression $columns
              * @param string $boolean
              * @param bool $not
              * @return EloquentBuilder
@@ -182,6 +193,10 @@ class BaseModel extends Model
             {
                 if (is_string($columns)) {
                     $columns = Str::snake($columns);
+                } elseif (is_array($columns)) {
+                    $columns = array_map(static function ($column) {
+                        return is_string($column) ? Str::snake($column) : $column;
+                    }, $columns);
                 }
 
                 return parent::whereNull($columns, $boolean, $not);
@@ -191,7 +206,7 @@ class BaseModel extends Model
              * Добавляет условие whereNotNull к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param $columns
+             * @param string|array<int, string>|Expression $columns
              * @param string $boolean
              * @return EloquentBuilder
              */
@@ -199,6 +214,10 @@ class BaseModel extends Model
             {
                 if (is_string($columns)) {
                     $columns = Str::snake($columns);
+                } elseif (is_array($columns)) {
+                    $columns = array_map(static function ($column) {
+                        return is_string($column) ? Str::snake($column) : $column;
+                    }, $columns);
                 }
 
                 return parent::whereNotNull($columns, $boolean);
@@ -208,31 +227,37 @@ class BaseModel extends Model
              * Добавляет условие orWhereNull к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $column
-             * @param string $boolean
-             * @param bool $not
+             * @param string|array<int, string>|Expression $column
              * @return EloquentBuilder
              */
-            public function orWhereNull($column, string $boolean = 'and', bool $not = false): EloquentBuilder
+            public function orWhereNull($column): EloquentBuilder
             {
                 if (is_string($column)) {
                     $column = Str::snake($column);
+                } elseif (is_array($column)) {
+                    $column = array_map(static function ($value) {
+                        return is_string($value) ? Str::snake($value) : $value;
+                    }, $column);
                 }
 
-                return parent::orWhereNull($column, $boolean, $not);
+                return parent::orWhereNull($column);
             }
 
             /**
              * Добавляет условие orWhereNotNull к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.
              *
-             * @param string $column
+             * @param string|array<int, string>|Expression $column
              * @return EloquentBuilder
              */
             public function orWhereNotNull($column): EloquentBuilder
             {
                 if (is_string($column)) {
                     $column = Str::snake($column);
+                } elseif (is_array($column)) {
+                    $column = array_map(static function ($value) {
+                        return is_string($value) ? Str::snake($value) : $value;
+                    }, $column);
                 }
 
                 return parent::orWhereNotNull($column);
@@ -245,7 +270,6 @@ class BaseModel extends Model
              *
              * @param  string  $column
              * @param  string|null  $key
-             * @return Collection
              */
             public function pluck($column, $key = null): Collection
             {
@@ -263,13 +287,13 @@ class BaseModel extends Model
             /**
              * Получает столбцы для выборки, преобразуя camelCase в snake_case.
              *
-             * @param array|string $columns
-             * @return EloquentBuilder|Collection
+             * @param array<int, string>|string $columns
+             * @return Collection
              */
-            public function get($columns = ['*']): EloquentBuilder|Collection
+            public function get($columns = ['*']): Collection
             {
                 if (is_array($columns)) {
-                    $columns = array_map(function ($column) {
+                    $columns = array_map(static function ($column) {
                         return is_string($column) ? Str::snake($column) : $column;
                     }, $columns);
                 }
@@ -280,7 +304,7 @@ class BaseModel extends Model
             /**
              * Вставляет новые записи или обновляет существующие
              *
-             * @param array $values
+             * @param array<int|string, int|string> $values
              * @param $uniqueBy
              * @param $update
              * @return int
@@ -305,7 +329,7 @@ class BaseModel extends Model
     /**
      * Возвращает новый экземпляр построителя запросов для соединения.
      *
-     * @return QueryBuilder  Новый построитель запросов
+     * @return QueryBuilder Новый построитель запросов
      */
     protected function newBaseQueryBuilder(): QueryBuilder
     {
@@ -320,13 +344,13 @@ class BaseModel extends Model
      */
     public function getAttribute($key): mixed
     {
+
         if (method_exists($this, 'get'.Str::studly($key).'Attribute')) {
             return $this->{'get'.Str::studly($key).'Attribute'}($key);
         }
 
         $snakeKey = Str::snake($key);
 
-        // Проверяем, является ли ключ отношением (связью)
         if ($this->relationLoaded($key) || $this->hasRelation($key)) {
             return $this->getRelationValue($key);
         }
@@ -341,9 +365,9 @@ class BaseModel extends Model
      * и возвращает ли этот метод объект, являющийся экземпляром класса
      * `Illuminate\Database\Eloquent\Relations\Relation` или его подкласса.
      *
-     * @param string $key  Имя потенциального отношения (связи).
-     * @return bool  `true`, если отношение (связь) с указанным именем определено в модели,
-     *               `false` в противном случае.
+     * @param  string  $key  Имя потенциального отношения (связи).
+     * @return bool `true`, если отношение (связь) с указанным именем определено в модели,
+     *              `false` в противном случае.
      */
     protected function hasRelation(string $key): bool
     {
@@ -367,7 +391,7 @@ class BaseModel extends Model
     /**
      * Возвращает массив атрибутов модели с ключами в camelCase формате
      *
-     * @return array<string, mixed>
+     * @return array<string, string|int>
      */
     public function getArrayableAttributes(): array
     {
@@ -379,9 +403,9 @@ class BaseModel extends Model
     }
 
     /**
-     * Преобразует атрибуты в camelCase формат
+     * Преобразует атрибуты в camelCase формат.
      *
-     * @return array
+     * @return array<string, int|string>
      */
     public function attributesToArray(): array
     {
@@ -395,13 +419,45 @@ class BaseModel extends Model
     }
 
     /**
+     * Возвращает список заполняемых атрибутов для модели.
+     *
+     * Если модель была изменена, возвращает текущий список `fillable`.
+     * Если сценарий - удаление, добавляет `deletedAt` в список `fillable`.
+     *
+     * @return array<int, string>
+     */
+    public function getFillable(): array
+    {
+        if ($this->isDirty()) {
+            return $this->fillable;
+        }
+
+        if ($this->scenario === 'delete') {
+            return [...$this->fillable, 'deletedAt'];
+        }
+
+        return $this->fillable;
+    }
+
+    /**
      * Возвращает текущую временную метку.
      *
-     * @return int
+     * @return int|Carbon
      */
-    public function freshTimestamp(): int
+    public function freshTimestamp(): int|Carbon
     {
         return time();
+    }
+
+    /**
+     * Преобразует значение из формата DateTime.
+     *
+     * @param string|null $value
+     * @return string
+     */
+    public function fromDateTime($value): string
+    {
+        return $value;
     }
 
     /**
@@ -409,7 +465,7 @@ class BaseModel extends Model
      * Преобразует имена столбцов из camelCase в snake_case
      * Генерирует случайный первичный ключ записи
      *
-     * @param array $values Массив массивов с данными для вставки
+     * @param array<string, int|string> $values Массив массивов с данными для вставки
      * @return bool
      */
     public static function insert(array $values): bool
@@ -437,21 +493,17 @@ class BaseModel extends Model
      * После сохранения восстанавливает исходные имена атрибутов в camelCase.
      *
      * @param  array  $options  Массив опций сохранения.
-     * @return bool  `true`, если модель была успешно сохранена, `false` в противном случае.
+     * @return bool `true`, если модель была успешно сохранена, `false` в противном случае.
      */
     public function save(array $options = []): bool
     {
-        $snakeCaseAttributes = [];
+        $converted = [];
         foreach ($this->attributes as $key => $value) {
-            $snakeCaseAttributes[Str::snake($key)] = $value;
+            $converted[Str::snake($key)] = $value;
         }
+        $this->attributes = $converted;
 
-        $originalAttributes = $this->attributes;
-        $this->attributes = $snakeCaseAttributes;
-        $result = parent::save($options);
-        $this->attributes = $originalAttributes;
-
-        return $result;
+        return parent::save($options);
     }
 
     /**
@@ -462,10 +514,10 @@ class BaseModel extends Model
      * больше текущего времени (т.е. запись была запланирована на удаление в будущем)
      * или равно null (т.е. запись не была удалена).
      *
-     * @param EloquentBuilder $query Экземпляр Eloquent Builder.
-     * @param string|null $tableName (Optional) Имя таблицы. Если указано,
-     *                                    то к имени столбца будет добавлено имя таблицы.
-     * @return EloquentBuilder  Возвращает экземпляр Eloquent Builder с добавленным условием.
+     * @param  EloquentBuilder  $query  Экземпляр Eloquent Builder.
+     * @param  string|null  $tableName  (Optional) Имя таблицы. Если указано,
+     *                                  то к имени столбца будет добавлено имя таблицы.
+     * @return EloquentBuilder Возвращает экземпляр Eloquent Builder с добавленным условием.
      *
      * @example
      * ```php
@@ -482,6 +534,18 @@ class BaseModel extends Model
     public function scopeNotDeleted(EloquentBuilder $query, ?string $tableName = ''): EloquentBuilder
     {
         return $this->scopeStatus($query, 'deletedAt', $tableName);
+    }
+
+    /**
+     * Scope для выборки только активных (не заблокированных) записей.
+     *
+     * @param EloquentBuilder $query
+     * @param string|null $tableName
+     * @return EloquentBuilder
+     */
+    public function scopeActive(EloquentBuilder $query, ?string $tableName = ''): EloquentBuilder
+    {
+        return $this->scopeStatus($query, 'blockedAt', $tableName);
     }
 
     /**

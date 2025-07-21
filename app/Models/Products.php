@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Database\Factories\ProductsFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use OpenApi\Attributes as OA;
 
@@ -28,6 +30,9 @@ use OpenApi\Attributes as OA;
 )]
 class Products extends BaseModel
 {
+    /** @use HasFactory<ProductsFactory> */
+    use HasFactory;
+
     #[OA\Property(
         property: 'uuid',
         description: 'Идентификатор товара',
@@ -111,6 +116,9 @@ class Products extends BaseModel
      * Таблица в БД
      */
     protected $table = 'products';
+
+    /** @var array<int, string>|bool */
+    protected $guarded = ['uuid'];
 
     /** Первичный ключ */
     protected $primaryKey = 'uuid';

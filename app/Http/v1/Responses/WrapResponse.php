@@ -2,7 +2,9 @@
 
 namespace App\Http\v1\Responses;
 
+use JsonException;
 use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Throwable;
 
 /**
@@ -82,11 +84,11 @@ class WrapResponse
     protected ?array $stack = null;
 
     /**
-     * @param mixed $body
-     * @param bool $success
-     * @param int|string $code
-     * @param string $message
-     * @param Throwable|null $exception
+     * @param  mixed  $body
+     * @param  bool  $success
+     * @param  int|string  $code
+     * @param  string  $message
+     * @param  Throwable|null  $exception
      */
     public function __construct(
         mixed $body,
@@ -98,8 +100,7 @@ class WrapResponse
         $this->success = $success;
         $this->message = $message;
         $this->code = $code;
-
-        if (env('APP_ENV') !== 'prod' && $exception) {
+        if ($exception !== null && config('app.debug')) {
             $this->setFile($exception);
             $this->setTrace($exception);
         } elseif ($success) {
@@ -109,10 +110,12 @@ class WrapResponse
 
     /**
      * @return string
+     *
+     * @throws JsonException
      */
     public function __toString(): string
     {
-        return $this->toJson();
+        return json_encode($this->toArray(), JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -121,9 +124,8 @@ class WrapResponse
     public function toArray(): array
     {
         $result = get_object_vars($this);
-        if (env('APP_ENV') === 'prod' || env('APP_ENV') === 'testing') {
-            unset($result['file']);
-            unset($result['stack']);
+        if (!config('app.debug')) {
+            unset($result['file'], $result['stack']);
             if (!$this->success) {
                 unset($result['body']);
             }
@@ -133,27 +135,29 @@ class WrapResponse
     }
 
     /**
-     * @return string
+     * Возвращает json-ответ
+     *
+     * @return JsonResponse
      */
-    public function toJson(): string
+    public function toJson(): JsonResponse
     {
-        return json_encode($this->toArray());
+        return response()->json($this->toArray());
     }
 
     /**
-     * @param Throwable $e
+     * @param  Throwable  $e
      * @return void
      */
-    public function setFile(Throwable $e)
+    public function setFile(Throwable $e): void
     {
         $this->file = "{$e->getFile()} at line {$e->getLine()}";
     }
 
     /**
-     * @param Throwable $e
+     * @param  Throwable  $e
      * @return void
      */
-    public function setTrace(Throwable $e)
+    public function setTrace(Throwable $e): void
     {
         $this->stack = $e->getTrace();
     }

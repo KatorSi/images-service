@@ -15,14 +15,13 @@ class RouteServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    public function boot()
+    public function boot(): void
     {
         $this->configureRateLimiting();
 
         $this->routes(function () {
             Route::middleware('api')
-                ->prefix('v1')
-                ->group(base_path('routes/v1.php'));
+                ->group(base_path('routes/api.php'));
         });
     }
 
@@ -31,10 +30,10 @@ class RouteServiceProvider extends ServiceProvider
      *
      * @return void
      */
-    protected function configureRateLimiting()
+    protected function configureRateLimiting(): void
     {
-        RateLimiter::for('v1', function (Request $request) {
-            return Limit::perMinute(60)
+        RateLimiter::for('v1.', function (Request $request) {
+            return Limit::perMinute(config('rate.limit.per.minute', 50))
                 ->by($request->user()?->id ?: $request->ip());
         });
     }
