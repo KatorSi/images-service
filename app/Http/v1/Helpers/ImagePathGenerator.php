@@ -30,7 +30,7 @@ class ImagePathGenerator
         $transName = $this->transliterateToLatin($name);
         $width = $dimensions[0] ?? 0;
         $height = $dimensions[1] ?? 0;
-        $imageNumber = $type === ImageType::TYPE_ADDITIONAL->code() ? $this->getNextImageNumber($uuid, $type) : 0;
+        $imageNumber = $type === ImageType::TYPE_ADDITIONAL->value ? $this->getNextImageNumber($uuid, $type) : 0;
 
         $filename = $imageNumber === 0
             ? "{$transName}.{$ext}"

@@ -190,9 +190,9 @@ class ImageProcessorService
             ];
 
             // Если тип главный, сохраняем сначала оригинал
-            if (ImageType::TYPE_MAIN->code() === $requestDTO->typeId) {
+            if ($requestDTO->typeId === ImageType::TYPE_MAIN->value) {
                 $originalData = $imageData;
-                $originalData['typeId'] = ImageType::TYPE_ORIGINAL->code();
+                $originalData['typeId'] = ImageType::TYPE_ORIGINAL->value;
                 $this->saveImage($originalData, $imageString);
             }
 
@@ -239,8 +239,8 @@ class ImageProcessorService
             return $images->push(Images::getById($requestDTO->imageId));
         }
 
-        if ($requestDTO->typeId === ImageType::TYPE_ORIGINAL->code()) {
-            $images = Images::getProductImagesByTypeId($requestDTO->productId, ImageType::TYPE_ORIGINAL->code());
+        if ($requestDTO->typeId === ImageType::TYPE_ORIGINAL->value) {
+            $images = Images::getProductImagesByTypeId($requestDTO->productId, ImageType::TYPE_ORIGINAL->value);
         }
         $images->merge(Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId));
 

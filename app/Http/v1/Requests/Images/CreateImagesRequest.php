@@ -84,26 +84,24 @@ class CreateImagesRequest extends ImagesRequest
      */
     public function rules(): array
     {
-        $typeId = $this->typeId;
+        $isMainType = $this->isMainType();
+
         $imageTable = app(Images::class)->getTable();
 
         return [
             'productId' => [
                 'required',
                 'uuid',
-                Rule::when($typeId == ImageType::TYPE_MAIN->code(), [
-                    Rule::unique($imageTable, 'product_id')
-                        ->where(static function ($query) use ($typeId) {
-                            $query->where('type_id', $typeId);
-                        }),
-                ]),
+                Rule::unique(Images::class, 'product_id')
+                    ->where('typeId', $this->typeId)
+                    ->when(!$isMainType, static fn ($rule) => $rule->ignore(null)),
             ],
-            'typeId' => 'required|int',
+            'typeId' => ['required', 'integer', Rule::in(ImageType::getValues())],
             'images' => [
                 'required',
                 'array',
                 'min:1',
-                Rule::when($typeId == ImageType::TYPE_MAIN->code(), ['max:1']),
+                Rule::when($isMainType, ['max:1']),
             ],
             'images.*' => [
                 'required',
@@ -113,5 +111,15 @@ class CreateImagesRequest extends ImagesRequest
                 ),
             ],
         ];
+    }
+
+    /**
+     * Определяет, является переданный тип главным
+     *
+     * @return bool
+     */
+    protected function isMainType(): bool
+    {
+        return (int) $this->typeId === ImageType::TYPE_MAIN->value;
     }
 }
