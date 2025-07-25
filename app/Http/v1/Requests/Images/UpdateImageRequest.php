@@ -38,7 +38,7 @@ class UpdateImageRequest extends ImagesRequest
     )]
 
     /**
-     * Список правил валидации для запроса.
+     * Список правил валидации для запроса
      *
      * @return array<string, string>
      */

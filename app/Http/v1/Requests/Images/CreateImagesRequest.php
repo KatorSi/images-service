@@ -86,8 +86,6 @@ class CreateImagesRequest extends ImagesRequest
     {
         $isMainType = $this->isMainType();
 
-        $imageTable = app(Images::class)->getTable();
-
         return [
             'productId' => [
                 'required',
@@ -96,7 +94,7 @@ class CreateImagesRequest extends ImagesRequest
                     ->where('typeId', $this->typeId)
                     ->when(!$isMainType, static fn ($rule) => $rule->ignore(null)),
             ],
-            'typeId' => ['required', 'integer', Rule::in(ImageType::getValues())],
+            'typeId' => ['required', 'integer', Rule::in(ImageType::getDownloadableValues())],
             'images' => [
                 'required',
                 'array',

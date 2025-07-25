@@ -16,7 +16,7 @@ class ImagesRequest extends FormRequest
         parameter: 'ImageUuid',
         name: 'uuid',
         description: 'Идентификатор изображения',
-        in: 'query',
+        in: 'path',
         required: true,
         schema: new OA\Schema(type: 'string')
     )]
@@ -24,7 +24,7 @@ class ImagesRequest extends FormRequest
         parameter: 'ProductUuid',
         name: 'productId',
         description: 'Идентификатор товара',
-        in: 'query',
+        in: 'path',
         required: true,
         schema: new OA\Schema(type: 'string')
     )]
@@ -32,7 +32,7 @@ class ImagesRequest extends FormRequest
         parameter: 'TypeId',
         name: 'typeId',
         description: 'Тип изображений',
-        in: 'query',
+        in: 'path',
         required: true,
         schema: new OA\Schema(type: 'int')
     )]

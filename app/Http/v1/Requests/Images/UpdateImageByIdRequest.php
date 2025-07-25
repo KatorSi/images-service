@@ -15,4 +15,17 @@ use OpenApi\Attributes as OA;
     description: 'Обновление изображения по uuid',
     xml: new OA\Xml(name: 'UpdateImageByIdRequest')
 )]
-class UpdateImageByIdRequest extends UpdateImageRequest {}
+class UpdateImageByIdRequest extends UpdateImageRequest
+{
+    /**
+     * Список правил валидации запроса
+     *
+     * @return array<int, string>
+     */
+    public function rules(): array
+    {
+        $rules = parent::rules();
+        $rules['images'] .= '|max:1';
+        return $rules;
+    }
+}

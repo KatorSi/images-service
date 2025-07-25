@@ -53,6 +53,12 @@ class ImageProcessorService
         return $imageResponseDto;
     }
 
+    /**
+     * Метод получения изображения
+     *
+     * @param GetImageRequestDTO $requestDto
+     * @return GetImageResponseDTO
+     */
     public function getImage(GetImageRequestDTO $requestDto): GetImageResponseDTO
     {
         $image = Images::getById($requestDto->uuid);
@@ -188,6 +194,10 @@ class ImageProcessorService
                 'dimension' => $dimension,
                 'extension' => $ext,
             ];
+
+            if ($requestDTO->imageId) {
+                $imageData['imageId'] = $requestDTO->imageId;
+            }
 
             // Если тип главный, сохраняем сначала оригинал
             if ($requestDTO->typeId === ImageType::TYPE_MAIN->value) {

@@ -158,7 +158,7 @@ class ImagesController extends Controller
 
     #[OA\Put(
         path: '/v1/images/{productId}/{typeId}',
-        summary: 'Обновление всех изображения товара конкретного типа',
+        summary: 'Обновление всех изображений товара конкретного типа',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(ref: '#/components/schemas/UpdateImageByTypeRequest')
