@@ -87,8 +87,7 @@ class ProductsController extends Controller
     public function list(ListRequest $request): Response
     {
         return new Response(
-            new ProductsListResource($this->productService->list($request)),
-            status: Response::HTTP_OK,
+            new ProductsListResource($this->productService->list($request))
         );
     }
 
@@ -171,12 +170,12 @@ class ProductsController extends Controller
     /**
      * Метод обновления продукта
      *
-     * @param string $id
+     * @param string $uuid
      * @param UpdateProductsRequest $request
      * @return Response
      */
     #[OA\Patch(
-        path: '/v1/products/{id}',
+        path: '/v1/products/{uuid}',
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
@@ -186,7 +185,7 @@ class ProductsController extends Controller
         tags: ['Products'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'uuid',
                 description: 'ИД товара',
                 in: 'path',
                 required: true,
@@ -241,11 +240,10 @@ class ProductsController extends Controller
             ),
         ]
     )]
-    public function update(string $id, UpdateProductsRequest $request): Response
+    public function update(string $uuid, UpdateProductsRequest $request): Response
     {
         return new Response(
-            new ProductsResource($this->productService->update($id, $request)),
-            status: Response::HTTP_OK,
+            new ProductsResource($this->productService->update($uuid, $request)),
             message: 'Товар успешно обновлен'
         );
     }
@@ -253,15 +251,15 @@ class ProductsController extends Controller
     /**
      * Метод удаления продукта
      *
-     * @param string $id
+     * @param string $uuid
      * @return Response
      */
     #[OA\Delete(
-        path: '/v1/products/{id}',
+        path: '/v1/products/{uuid}',
         tags: ['Products'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'uuid',
                 description: 'Идентификатор товара на удаление',
                 in: 'path',
                 required: true
@@ -315,11 +313,10 @@ class ProductsController extends Controller
             ),
         ]
     )]
-    public function delete(string $id): Response
+    public function delete(string $uuid): Response
     {
         return new Response(
-            new ProductsResource($this->productService->delete($id)),
-            status: Response::HTTP_OK,
+            new ProductsResource($this->productService->delete($uuid)),
             message: 'Товар успешно удален'
         );
     }
@@ -327,15 +324,15 @@ class ProductsController extends Controller
     /**
      * Метод получения конкретного продукта
      *
-     * @param string $id
+     * @param string $uuid
      * @return Response
      */
     #[OA\Get(
-        path: '/v1/products/{id}',
+        path: '/v1/products/{uuid}',
         tags: ['Products'],
         parameters: [
             new OA\Parameter(
-                name: 'id',
+                name: 'uuid',
                 description: 'Идентификатор товара',
                 in: 'path',
                 required: true,
@@ -392,11 +389,10 @@ class ProductsController extends Controller
             ),
         ],
     )]
-    public function get(string $id): Response
+    public function get(string $uuid): Response
     {
         return new Response(
-            new ProductsResource($this->productService->get($id)),
-            status: Response::HTTP_OK,
+            new ProductsResource($this->productService->get($uuid))
         );
     }
 }

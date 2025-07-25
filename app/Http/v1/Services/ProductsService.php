@@ -56,15 +56,15 @@ class ProductsService
     /**
      * Обновляет данные существующего товара
      *
-     * @param string $id
+     * @param string $uuid
      * @param UpdateProductsRequest $request
      * @return Products
      */
-    public function update(string $id, UpdateProductsRequest $request): Products
+    public function update(string $uuid, UpdateProductsRequest $request): Products
     {
-        $this->checkUuid($id);
+        $this->checkUuid($uuid);
 
-        $product = Products::query()->where('id', $id)->notDeleted()->first();
+        $product = Products::query()->where('uuid', $uuid)->notDeleted()->first();
         if (!$product) {
             $this->throwNotFoundProduct();
         }
@@ -76,14 +76,14 @@ class ProductsService
     /**
      * Удаляет товар
      *
-     * @param string $id
+     * @param string $uuid
      * @return Products
      */
-    public function delete(string $id): Products
+    public function delete(string $uuid): Products
     {
-        $this->checkUuid($id);
+        $this->checkUuid($uuid);
 
-        $product = Products::query()->findOrFail($id);
+        $product = Products::query()->findOrFail($uuid);
         $product->deletedAt = time();
         $product->save();
 
@@ -93,14 +93,14 @@ class ProductsService
     /**
      * Возвращает данные существующего товара
      *
-     * @param string $id
+     * @param string $uuid
      * @return Products
      */
-    public function get(string $id): Products
+    public function get(string $uuid): Products
     {
-        $this->checkUuid($id);
+        $this->checkUuid($uuid);
 
-        $product = Products::query()->where('id', $id)->notDeleted()->first();
+        $product = Products::query()->where('id', $uuid)->notDeleted()->first();
         if (!$product) {
             $this->throwNotFoundProduct();
         }

@@ -8,9 +8,9 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::controller(ProductsController::class)->name('products.')->group(function () {
         Route::get('products', 'list')->name('list');
         Route::post('products', 'create')->name('create');
-        Route::patch('products/{id}', 'update')->name('update');
-        Route::get('products/{id}', 'get')->name('get');
-        Route::delete('products/{id}', 'delete')->name('delete');
+        Route::patch('products/{uuid}', 'update')->name('update');
+        Route::get('products/{uuid}', 'get')->name('get');
+        Route::delete('products/{uuid}', 'delete')->name('delete');
     });
 
     Route::controller(ImagesController::class)->name('images.')->group(function () {
