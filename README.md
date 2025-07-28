@@ -41,4 +41,5 @@
 
 `php artisan queue:work --queue "image_convert" &` - очередь задач для конвертирования изображений в поддерживаемые форматы
 
-`php artisan queue:work --queue "image_optimization" &` - очередь задач для оптимизации изображений
+`php artisan queue:work --queue "image_optimization" &` - очередь задач для оптимизации изображений\
+Команды необходимо запускать из-под того же пользователя, что и веб-сервер

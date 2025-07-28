@@ -15,6 +15,7 @@ use App\Models\Images;
 use App\Models\ImagesProcessChain;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Throwable;
 
 class ImageProcessorService
 {
@@ -41,6 +42,7 @@ class ImageProcessorService
      *
      * @param ImageRequestDTO $requestDto
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     public function createImages(ImageRequestDTO $requestDto): ImageResponseDTO
     {
@@ -72,6 +74,7 @@ class ImageProcessorService
      *
      * @param UpdateImageRequestDTO $requestDTO
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     public function updateImage(UpdateImageRequestDTO $requestDTO): ImageResponseDTO
     {
@@ -92,6 +95,7 @@ class ImageProcessorService
      *
      * @param DeleteImageRequestDTO $requestDTO
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     public function deleteImages(DeleteImageRequestDTO $requestDTO): ImageResponseDTO
     {
@@ -115,6 +119,7 @@ class ImageProcessorService
      *
      * @param Images $image
      * @return void
+     * @throws Throwable
      */
     public function removeImage(Images $image): void
     {
@@ -133,6 +138,7 @@ class ImageProcessorService
      * @param array<string, mixed> $imageData
      * @param string $image
      * @return Images
+     * @throws Throwable
      */
     public function saveImage(array $imageData, string $image): Images
     {
@@ -162,6 +168,7 @@ class ImageProcessorService
      * @param ImageRequestDTO $requestDTO
      * @param string $chainId
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     private function processAndStoreImage(ImageRequestDTO $requestDTO, string $chainId): ImageResponseDTO
     {
@@ -195,10 +202,6 @@ class ImageProcessorService
                 'extension' => $ext,
             ];
 
-            if ($requestDTO->imageId) {
-                $imageData['imageId'] = $requestDTO->imageId;
-            }
-
             // Если тип главный, сохраняем сначала оригинал
             if ($requestDTO->typeId === ImageType::TYPE_MAIN->value) {
                 $originalData = $imageData;
@@ -206,7 +209,12 @@ class ImageProcessorService
                 $this->saveImage($originalData, $imageString);
             }
 
-            // Сохраняем главный файл (или не главный, если тип другой)
+            // сохраняем uuid обновляемого изображения
+            if ($requestDTO->imageId) {
+                $imageData['uuid'] = $requestDTO->imageId;
+            }
+
+            // Сохраняем файл
             $imageData['typeId'] = $requestDTO->typeId;
             $imageModel = $this->saveImage($imageData, $imageString);
 
@@ -252,8 +260,7 @@ class ImageProcessorService
         if ($requestDTO->typeId === ImageType::TYPE_ORIGINAL->value) {
             $images = Images::getProductImagesByTypeId($requestDTO->productId, ImageType::TYPE_ORIGINAL->value);
         }
-        $images->merge(Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId));
 
-        return $images;
+        return $images->merge(Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId));
     }
 }

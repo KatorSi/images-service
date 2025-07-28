@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use OpenApi\Attributes as OA;
+use Throwable;
 
 /**
  * Модель изображений
@@ -143,6 +144,7 @@ class Images extends BaseModel
      *
      * @param array $data
      * @return Images
+     * @throws Throwable
      */
     public static function saveImage(array $data): Images
     {
@@ -167,6 +169,7 @@ class Images extends BaseModel
      *
      * @param Images $image
      * @return void
+     * @throws Throwable
      */
     public static function deleteImage(Images $image): void
     {

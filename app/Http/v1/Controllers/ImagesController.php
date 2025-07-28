@@ -213,6 +213,7 @@ class ImagesController extends Controller
      * @param int $typeId
      * @param UpdateImageByTypeRequest $request
      * @return Response
+     * @throws Throwable
      */
     public function updateAll(string $productId, int $typeId, UpdateImageByTypeRequest $request): Response
     {

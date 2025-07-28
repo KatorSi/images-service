@@ -100,7 +100,7 @@ class ProductsService
     {
         $this->checkUuid($uuid);
 
-        $product = Products::query()->where('id', $uuid)->notDeleted()->first();
+        $product = Products::query()->where('uuid', $uuid)->notDeleted()->first();
         if (!$product) {
             $this->throwNotFoundProduct();
         }

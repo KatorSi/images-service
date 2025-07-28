@@ -32,7 +32,7 @@ use OpenApi\Attributes as OA;
 class ProductsResource extends OneResource
 {
     #[OA\Property(
-        property: 'id',
+        property: 'uuid',
         description: 'Идентификатор',
         type: 'uuid',
         example: '01970c53-96e3-72a4-b12f-6e258439321f',
@@ -121,7 +121,7 @@ class ProductsResource extends OneResource
         $productData = $this->resource;
 
         return [
-            'id' => $productData['id'],
+            'uuid' => $productData['uuid'],
             'name' => $productData['name'],
             'categoryId' => $productData['categoryId'],
             'activeIngredient' => $productData['activeIngredient'],

@@ -27,7 +27,7 @@ use OpenApi\Attributes as OA;
         'manufacturer',
         'country',
         'primaryPacking',
-        'releaseForm'
+        'releaseForm',
     ],
     xml: new OA\Xml(name: 'Create products request')
 )]
@@ -49,7 +49,7 @@ class CreateProductsRequest extends ProductsRequest
             'country' => 'required|uuid',
             'primaryPacking' => 'required|uuid',
             'releaseForm' => 'required|uuid',
-            'isPrescription' => 'boolean'
+            'isPrescription' => 'boolean',
         ];
     }
 }

@@ -24,7 +24,7 @@ enum ImageType: int
      *
      * @return array<int, int>
      */
-    public function getDownloadableValues(): array
+    public static function getDownloadableValues(): array
     {
         return [
             self::TYPE_MAIN->value,

@@ -14,6 +14,7 @@ use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
 use App\Models\Images;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
+use Throwable;
 
 class ImagesService
 {
@@ -54,6 +55,7 @@ class ImagesService
      * @param string $uuid
      * @param UpdateImageByIdRequest $request
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     public function update(string $uuid, UpdateImageByIdRequest $request): ImageResponseDTO
     {
@@ -80,6 +82,7 @@ class ImagesService
      * @param int $typeId
      * @param UpdateImageByTypeRequest $request
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     public function updateAll(string $productId, int $typeId, UpdateImageByTypeRequest $request): ImageResponseDTO
     {
@@ -104,6 +107,7 @@ class ImagesService
      *
      * @param string $uuid
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     public function delete(string $uuid): ImageResponseDTO
     {
@@ -128,6 +132,7 @@ class ImagesService
      * @param string $productUuid
      * @param int $typeId
      * @return ImageResponseDTO
+     * @throws Throwable
      */
     public function deleteAll(string $productUuid, int $typeId): ImageResponseDTO
     {

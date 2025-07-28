@@ -84,22 +84,16 @@ class CreateImagesRequest extends ImagesRequest
      */
     public function rules(): array
     {
-        $isMainType = $this->isMainType();
-
-        return [
+        $rules = [
             'productId' => [
                 'required',
                 'uuid',
-                Rule::unique(Images::class, 'product_id')
-                    ->where('typeId', $this->typeId)
-                    ->when(!$isMainType, static fn ($rule) => $rule->ignore(null)),
             ],
             'typeId' => ['required', 'integer', Rule::in(ImageType::getDownloadableValues())],
             'images' => [
                 'required',
                 'array',
                 'min:1',
-                Rule::when($isMainType, ['max:1']),
             ],
             'images.*' => [
                 'required',
@@ -109,6 +103,15 @@ class CreateImagesRequest extends ImagesRequest
                 ),
             ],
         ];
+
+        if ($this->isMainType()) {
+            $rules['productId'][] = Rule::unique(Images::class, 'product_id')
+                ->where('type_id', $this->typeId);
+
+            $rules['images'][] = 'max:1';
+        }
+
+        return $rules;
     }
 
     /**
