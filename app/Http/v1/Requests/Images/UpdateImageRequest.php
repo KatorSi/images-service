@@ -44,15 +44,10 @@ class UpdateImageRequest extends ImagesRequest
      */
     public function rules(): array
     {
-        return [
-            'images' => 'required|array|min:1',
-            'images.*' => [
-                'required',
-                new MixedImage(
-                    ImageMimes::getAllMimes(),
-                    config('MAX_IMAGE_SIZE', $this->maxSizeKb),
-                ),
-            ],
-        ];
+        $rules = parent::rules();
+        $rules['images'][] = 'required';
+        $rules['images.*'][] = 'required';
+
+        return $rules;
     }
 }

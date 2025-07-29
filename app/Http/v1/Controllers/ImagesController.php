@@ -147,6 +147,7 @@ class ImagesController extends Controller
      * @param string $uuid
      * @param UpdateImageByIdRequest $request
      * @return Response
+     * @throws Throwable
      */
     public function update(string $uuid, UpdateImageByIdRequest $request): Response
     {
@@ -273,6 +274,7 @@ class ImagesController extends Controller
      *
      * @param string $uuid
      * @return Response
+     * @throws Throwable
      */
     public function delete(string $uuid): Response
     {
@@ -334,6 +336,7 @@ class ImagesController extends Controller
      * @param string $productUuid
      * @param int $typeId
      * @return Response
+     * @throws Throwable
      */
     public function deleteAll(string $productUuid, int $typeId): Response
     {

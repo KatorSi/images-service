@@ -24,9 +24,6 @@ final class ImageResponseDTO
     /** @var array */
     public array $images;
 
-    /** @var array */
-    public array $errors;
-
     /**
      * Конструктор класса DTO
      *

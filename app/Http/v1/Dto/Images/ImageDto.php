@@ -99,7 +99,7 @@ final class ImageDto
             'productId' => $this->productId,
             'ext' => $this->ext,
             'size' => $this->size,
-            'dimension' => $this->dimension,
+            'dimension' => implode('x', $this->dimension),
         ];
     }
 }

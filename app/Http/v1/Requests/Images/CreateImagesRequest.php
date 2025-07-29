@@ -2,22 +2,13 @@
 
 namespace App\Http\v1\Requests\Images;
 
-use App\Http\v1\Enums\ImageMimes;
-use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Exceptions\BadRequestException;
-use App\Http\v1\Rules\MixedImage;
-use App\Models\Images;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use OpenApi\Attributes as OA;
 
 /**
  * Запрос на создание(загрузку) нового изображения
  *
- * @property string $productId
- * @property int $typeId
- * @property array<int, UploadedFile|string> $images
  */
 #[OA\Schema(
     title: 'CreateImagesRequest',
@@ -78,49 +69,18 @@ class CreateImagesRequest extends ImagesRequest
     }
 
     /**
-     * Список правил валидации для запроса.
+     * Список правил валидации для запроса
      *
-     * @return array
+     * @return array<string, mixed>
      */
     public function rules(): array
     {
-        $rules = [
-            'productId' => [
-                'required',
-                'uuid',
-            ],
-            'typeId' => ['required', 'integer', Rule::in(ImageType::getDownloadableValues())],
-            'images' => [
-                'required',
-                'array',
-                'min:1',
-            ],
-            'images.*' => [
-                'required',
-                new MixedImage(
-                    ImageMimes::getAllMimes(),
-                    config('MAX_IMAGE_SIZE', $this->maxSizeKb),
-                ),
-            ],
-        ];
-
-        if ($this->isMainType()) {
-            $rules['productId'][] = Rule::unique(Images::class, 'product_id')
-                ->where('type_id', $this->typeId);
-
-            $rules['images'][] = 'max:1';
-        }
+        $rules = parent::rules();
+        $rules['productId'][] = 'required';
+        $rules['typeId'][] = 'required';
+        $rules['images'][] = 'required';
+        $rules['images.*'][] = 'required';
 
         return $rules;
-    }
-
-    /**
-     * Определяет, является переданный тип главным
-     *
-     * @return bool
-     */
-    protected function isMainType(): bool
-    {
-        return (int) $this->typeId === ImageType::TYPE_MAIN->value;
     }
 }

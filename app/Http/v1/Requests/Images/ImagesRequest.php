@@ -2,13 +2,21 @@
 
 namespace App\Http\v1\Requests\Images;
 
+use App\Http\v1\Enums\ImageMimes;
+use App\Http\v1\Enums\ImageType;
+use App\Http\v1\Rules\MixedImage;
+use App\Models\Images;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 /**
  * Базовый запрос к методам изображений
  *
+ * @property string $productId
+ * @property int $typeId
+ * @property array<int, UploadedFile|string> $images
  */
 class ImagesRequest extends FormRequest
 {
@@ -36,7 +44,6 @@ class ImagesRequest extends FormRequest
         required: true,
         schema: new OA\Schema(type: 'int')
     )]
-
     public int $maxSizeKb = 5120;
 
     /**
@@ -51,4 +58,47 @@ class ImagesRequest extends FormRequest
 
     /** @var bool */
     public $stopOnFirstFailure = true;
+
+    /**
+     * Определяет, является переданный тип главным
+     *
+     * @return bool
+     */
+    protected function isMainType(): bool
+    {
+        return (int) $this->typeId === ImageType::TYPE_MAIN->value;
+    }
+
+    /**
+     * Список правил для валидации запроса
+     *
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        $rules = [
+            'typeId' => ['integer', Rule::in(ImageType::getDownloadableValues())],
+            'productId' => [
+                'uuid',
+            ],
+            'images' => [
+                'array',
+            ],
+            'images.*' => [
+                new MixedImage(
+                    ImageMimes::getAllMimes(),
+                    config('MAX_IMAGE_SIZE', $this->maxSizeKb),
+                ),
+            ],
+        ];
+
+        if ($this->isMainType()) {
+            $rules['productId'][] = Rule::unique(Images::class, 'product_id')
+                ->where('type_id', $this->typeId);
+
+            $rules['images'][] = 'max:1';
+        }
+
+        return $rules;
+    }
 }

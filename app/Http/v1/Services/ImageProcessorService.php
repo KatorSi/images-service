@@ -107,7 +107,7 @@ class ImageProcessorService
             images: []
         );
         foreach ($images as $image) {
-            $responseDTO->images[] = $this->buildImageDto($image);
+            $responseDTO->images[] = $this->buildImageDto($image)->toArray();
             $this->removeImage($image);
         }
 
@@ -257,7 +257,7 @@ class ImageProcessorService
             return $images->push(Images::getById($requestDTO->imageId));
         }
 
-        if ($requestDTO->typeId === ImageType::TYPE_ORIGINAL->value) {
+        if ($requestDTO->typeId === ImageType::TYPE_MAIN->value) {
             $images = Images::getProductImagesByTypeId($requestDTO->productId, ImageType::TYPE_ORIGINAL->value);
         }
 
