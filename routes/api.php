@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('v1.')->group(function () {
     Route::controller(ProductsController::class)->name('products.')->prefix('products')->group(function () {
-        Route::get('', 'list')->name('list');
-        Route::post('', 'create')->name('create');
+        Route::get('/', 'list')->name('list');
+        Route::post('/', 'create')->name('create');
         Route::patch('/{uuid}', 'update')->name('update');
         Route::get('/{uuid}', 'get')->name('get');
         Route::delete('/{uuid}', 'delete')->name('delete');
@@ -16,7 +16,7 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::controller(ImagesController::class)->name('images.')->prefix('images')->group(function () {
         Route::get('/{uuid}', 'get')->name('get');
         Route::get('/{productUuid}/{typeId}', 'getAll')->name('getAll');
-        Route::post('', 'create')->name('create');
+        Route::post('/', 'create')->name('create');
         Route::patch('/{uuid}', 'update')->name('update');
         Route::put('/{productId}/{type}', 'updateAll')->name('updateAll');
         Route::delete('/{uuid}', 'delete')->name('delete');
