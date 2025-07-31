@@ -59,12 +59,12 @@ class ImageOptimizationJob extends BaseImageJob
 
                 $isSave = $this->storeImage($image->path, $imageOptimized);
                 if ($isSave) {
-                    $optimizedDto[$image->ext][] = new ImageDto(
+                    $optimizedDto[$image->extension][] = new ImageDto(
                         name: $image->name,
                         path: $image->path,
                         typeId: $image->typeId,
                         productId: $image->productId,
-                        ext: $image->ext,
+                        extension: $image->extension,
                         size: $this->size($image->path),
                         dimension: $image->dimension,
                     );

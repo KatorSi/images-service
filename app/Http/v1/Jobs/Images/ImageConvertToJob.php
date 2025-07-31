@@ -74,7 +74,7 @@ class ImageConvertToJob extends BaseImageJob
                         path: $imageConvertedPath,
                         typeId: $imageDto->typeId,
                         productId: $imageDto->productId,
-                        ext: $this->format,
+                        extension: $this->format,
                         size: $this->size($imageConvertedPath),
                         dimension: $image->dimension,
                     );

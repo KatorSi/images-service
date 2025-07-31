@@ -11,7 +11,7 @@ use Intervention\Image\Interfaces\ImageInterface;
  * @property string $path
  * @property int $typeId
  * @property string $productId
- * @property string $ext
+ * @property string $extension
  * @property int $size
  * @property array<int, int> $dimension
  */
@@ -30,7 +30,7 @@ final class ImageDto
     public string $productId;
 
     /** @var string */
-    public string $ext;
+    public string $extension;
 
     /** @var int */
     public int $size;
@@ -54,7 +54,7 @@ final class ImageDto
      * @param string $path
      * @param int $typeId
      * @param string $productId
-     * @param string $ext
+     * @param string $extension
      * @param int $size
      * @param array<int, int> $dimension
      * @param array<int, ImageInterface|ImageDto> $resized
@@ -66,7 +66,7 @@ final class ImageDto
         string $path,
         int $typeId,
         string $productId,
-        string $ext,
+        string $extension,
         int $size,
         array $dimension,
         array $resized = [],
@@ -77,7 +77,7 @@ final class ImageDto
         $this->path = $path;
         $this->typeId = $typeId;
         $this->productId = $productId;
-        $this->ext = $ext;
+        $this->extension = $extension;
         $this->size = $size;
         $this->dimension = $dimension;
         $this->resized = $resized;
@@ -97,7 +97,7 @@ final class ImageDto
             'path' => $this->path,
             'typeId' => $this->typeId,
             'productId' => $this->productId,
-            'ext' => $this->ext,
+            'extension' => $this->extension,
             'size' => $this->size,
             'dimension' => implode('x', $this->dimension),
         ];

@@ -78,7 +78,7 @@ class ImageResizeJob extends BaseImageJob
                         path: $resizedImagePath,
                         typeId: $imageDto->typeId,
                         productId: $imageDto->productId,
-                        ext: $imageDto->ext,
+                        extension: $imageDto->extension,
                         size: $this->size($resizedImagePath),
                         dimension: $dimension,
                     );
@@ -101,7 +101,7 @@ class ImageResizeJob extends BaseImageJob
     public function dispatchConvertBatch(ImageDto $imageDto): void
     {
         $formats = ImageMimes::getAllMimes();
-        $needToConvert = array_values(array_diff($formats, [$imageDto->ext]));
+        $needToConvert = array_values(array_diff($formats, [$imageDto->extension]));
 
         $convertJobs = [];
         foreach ($needToConvert as $format) {

@@ -237,7 +237,7 @@ class ImageProcessorService
             path: $image->path,
             typeId: $image->typeId,
             productId: $image->productId,
-            ext: $image->extension,
+            extension: $image->extension,
             size: $image->size,
             dimension: $image->getArrayDimension(),
         );
