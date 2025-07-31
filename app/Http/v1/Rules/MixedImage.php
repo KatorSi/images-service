@@ -60,6 +60,8 @@ class MixedImage implements ValidationRule
             if ((strlen($decodedData) / 1024) > $this->maxSizeKb) {
                 $fail("Вес images не должен превышать {$this->maxSizeKb} килобайт");
             }
+        } else {
+            $fail('Формат не поддерживается');
         }
     }
 }

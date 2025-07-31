@@ -101,4 +101,16 @@ class ImagesRequest extends FormRequest
 
         return $rules;
     }
+
+    /**
+     * Получает кастомные сообщения об ошибках для правил валидации.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'productId.unique' => 'У данного товара уже есть главное изображение',
+        ];
+    }
 }

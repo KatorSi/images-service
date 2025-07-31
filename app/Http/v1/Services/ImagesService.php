@@ -8,6 +8,8 @@ use App\Http\v1\Dto\Images\GetImageRequestDTO;
 use App\Http\v1\Dto\Images\GetImageResponseDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
+use App\Http\v1\Enums\ImageType;
+use App\Http\v1\Exceptions\RestException;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
@@ -32,6 +34,8 @@ class ImagesService
      *
      * @param CreateImagesRequest $request
      * @return ImageResponseDTO
+     *
+     * @throws Throwable
      */
     public function create(CreateImagesRequest $request): ImageResponseDTO
     {
@@ -55,13 +59,17 @@ class ImagesService
      * @param string $uuid
      * @param UpdateImageByIdRequest $request
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
     public function update(string $uuid, UpdateImageByIdRequest $request): ImageResponseDTO
     {
         $this->checkUuid($uuid);
 
-        $image = Images::query()->findOrFail($uuid)->loadMissing('product');
+        $image = Images::query()->findOrFail($uuid);
+        $this->checkValidType($image->typeId);
+        $image->loadMissing('products');
+
         $dtoData = $request->validated();
 
         $imageRequestDto = new UpdateImageRequestDTO(
@@ -82,6 +90,7 @@ class ImagesService
      * @param int $typeId
      * @param UpdateImageByTypeRequest $request
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
     public function updateAll(string $productId, int $typeId, UpdateImageByTypeRequest $request): ImageResponseDTO
@@ -89,6 +98,8 @@ class ImagesService
         $this->checkUuid($productId);
 
         $dtoData = $request->validated();
+
+        $this->checkValidType($typeId);
 
         $product = Products::query()->findOrFail($productId);
 
@@ -107,13 +118,16 @@ class ImagesService
      *
      * @param string $uuid
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
     public function delete(string $uuid): ImageResponseDTO
     {
         $this->checkUuid($uuid);
 
-        $image = Images::query()->findOrFail($uuid)->loadMissing('product');
+        $image = Images::query()->findOrFail($uuid);
+        $this->checkValidType($image->typeId);
+        $image->loadMissing('product');
 
         $imageRequestDto = new DeleteImageRequestDTO(
             name: $image->product->name,
@@ -132,6 +146,7 @@ class ImagesService
      * @param string $productUuid
      * @param int $typeId
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
     public function deleteAll(string $productUuid, int $typeId): ImageResponseDTO
@@ -139,6 +154,8 @@ class ImagesService
         $this->checkUuid($productUuid);
 
         $product = Products::query()->findOrFail($productUuid);
+
+        $this->checkValidType($typeId);
 
         $imageRequestDto = new DeleteImageRequestDTO(
             name: $product->name,
@@ -194,5 +211,28 @@ class ImagesService
         }
 
         return $imagesDtos;
+    }
+
+    /**
+     * Проверяет валидность типа изображения
+     *
+     * @param int $typeId
+     * @return void
+     */
+    public function checkValidType(int $typeId): void
+    {
+        if (!in_array($typeId, ImageType::getDownloadableValues())) {
+            $this->throwTypeNotSupport();
+        }
+    }
+
+    /**
+     * Выбрасывает исключение о неподдерживаемом типе изображения
+     *
+     * @return void
+     */
+    public function throwTypeNotSupport(): void
+    {
+        throw new RestException('Тип изображения не поддерживается');
     }
 }

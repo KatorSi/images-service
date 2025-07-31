@@ -85,8 +85,8 @@ class ImageOptimizationJob extends BaseImageJob
     {
         return [
             'uuid' => $this->uuid,
-            'product_id' => $this->productId,
-            'chain_id' => $this->chainUuid,
+            'productId' => $this->productId,
+            'chainId' => $this->chainUuid,
             'queue' => $this->queue,
         ];
     }
