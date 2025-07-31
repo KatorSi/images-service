@@ -158,7 +158,7 @@ class Images extends BaseModel
             });
         } catch (\Exception $e) {
             Log::error($e->getMessage());
-            abort(400, 'Ошибка сохранения изображения');
+            abort(400, 'Ошибка сохранения images');
         }
 
         return $image;
@@ -180,7 +180,7 @@ class Images extends BaseModel
             });
         } catch (\Exception $e) {
             Log::error($e->getMessage());
-            abort(400, 'Ошибка удаления изображения из базы данных');
+            abort(400, 'Ошибка удаления images из базы данных');
         }
     }
 }

@@ -567,4 +567,14 @@ class BaseModel extends Model
                 ->orWhereNull($column);
         });
     }
+
+    /**
+     * Сообщение об ошибке отсутствующей модели
+     *
+     * @return string
+     */
+    public static function getNotFoundMessage(): string
+    {
+        return 'Ресурс не найден';
+    }
 }

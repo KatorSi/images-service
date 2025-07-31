@@ -42,7 +42,7 @@ class WrapResponse
         type: 'int',
         default: 200,
     )]
-    public int|string $code;
+    public int|string $status;
 
     /**
      * Сообщение об ошибке
@@ -86,20 +86,20 @@ class WrapResponse
     /**
      * @param  mixed  $body
      * @param  bool  $success
-     * @param  int|string  $code
+     * @param  int|string  $status
      * @param  string  $message
      * @param  Throwable|null  $exception
      */
     public function __construct(
         mixed $body,
         bool $success = true,
-        int|string $code = 200,
+        int|string $status = 200,
         string $message = '',
         ?Throwable $exception = null
     ) {
         $this->success = $success;
         $this->message = $message;
-        $this->code = $code;
+        $this->status = $status;
         if ($exception !== null && config('app.debug')) {
             $this->setFile($exception);
             $this->setTrace($exception);

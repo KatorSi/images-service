@@ -80,7 +80,7 @@ class ImageProcessorService
     {
         $images = $this->getImagesByRequestDto($requestDTO);
         if ($images->isEmpty()) {
-            abort(404, 'Изображения не найдены');
+            abort(404, 'Images не найдены');
         }
 
         foreach ($images as $image) {

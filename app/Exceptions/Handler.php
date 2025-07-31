@@ -79,12 +79,13 @@ class Handler extends ExceptionHandler
                 if ($this instanceof ShouldQueue && method_exists($this, 'fail')) {
 
                     $this->fail($e);
+
                     return;
                 }
             }
 
             Log::error(
-                "Global exception Handler",
+                'Global exception Handler',
                 ['message' => $e->getMessage(),
                     'line' => $e->getLine(),
                     'file' => $e->getFile(),

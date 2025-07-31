@@ -17,18 +17,4 @@ use OpenApi\Attributes as OA;
     title: 'UpdateByImageTypeRequest',
     xml: new OA\Xml(name: 'UpdateByImageTypeRequest')
 )]
-class UpdateImageByTypeRequest extends UpdateImageRequest
-{
-    /**
-     * Список правил валидации запроса
-     *
-     * @return array<string, mixed>
-     */
-    public function rules(): array
-    {
-        $rules = parent::rules();
-        $rules['typeId'][] = 'required';
-
-        return $rules;
-    }
-}
+class UpdateImageByTypeRequest extends UpdateImageRequest {}

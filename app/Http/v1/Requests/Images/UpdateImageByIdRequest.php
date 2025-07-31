@@ -25,7 +25,7 @@ class UpdateImageByIdRequest extends UpdateImageRequest
     public function rules(): array
     {
         $rules = parent::rules();
-        $rules['images'] .= '|max:1';
+        $rules['images'][] = 'max:1';
         return $rules;
     }
 }
