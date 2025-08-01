@@ -101,6 +101,11 @@ class Images extends BaseModel
         'updated_at' => 'timestamp',
     ];
 
+    /**
+     * Связь с сущностью products
+     *
+     * @return BelongsTo
+     */
     public function product(): BelongsTo
     {
         return $this->belongsTo(Products::class, 'product_id');

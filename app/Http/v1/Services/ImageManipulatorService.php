@@ -2,6 +2,8 @@
 
 namespace App\Http\v1\Services;
 
+use App\Http\v1\Exceptions\RestException;
+use Exception;
 use Illuminate\Http\UploadedFile;
 use Intervention\Image\Drivers\Imagick\Driver;
 use Intervention\Image\ImageManager;
@@ -11,6 +13,9 @@ class ImageManipulatorService
 {
     private ImageManager $manager;
 
+    /**
+     * Конструктор сервиса
+     */
     public function __construct()
     {
         $this->manager = new ImageManager(new Driver());
@@ -18,11 +23,18 @@ class ImageManipulatorService
 
     /**
      * Создает экземпляр изображения из файла|строки
+     *
+     * @param string|UploadedFile $source
+     * @return ImageInterface
      */
     public function read(string|UploadedFile $source): ImageInterface
     {
         $readable = ($source instanceof UploadedFile) ? $source->getContent() : $source;
-        return $this->manager->read($readable);
+        try {
+            return $this->manager->read($readable);
+        } catch (Exception $exception) {
+            throw new RestException('Изображение невозможно прочитать', 400);
+        }
     }
 
     /**
@@ -53,6 +65,7 @@ class ImageManipulatorService
             'webp' => $image->toWebp(quality: $quality),
             default => $image->toJpeg(quality: $quality, progressive: true),
         };
+
         return $this->read($encodedImage);
     }
 
@@ -118,5 +131,4 @@ class ImageManipulatorService
             default => $image->toJpeg()->toString()
         };
     }
-
 }
