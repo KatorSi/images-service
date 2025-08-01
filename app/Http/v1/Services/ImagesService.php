@@ -68,7 +68,7 @@ class ImagesService
 
         $image = Images::query()->findOrFail($uuid);
         $this->checkValidType($image->typeId);
-        $image->loadMissing('products');
+        $image->loadMissing('product');
 
         $dtoData = $request->validated();
 
