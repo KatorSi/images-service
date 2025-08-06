@@ -27,11 +27,11 @@ class UpdateImageByTypeRequest extends UpdateImageRequest
     public function rules(): array
     {
         $rules = parent::rules();
-
+        
         if ((int) $this->route('typeId') === 2) {
             $rules['images'][] = 'max:1';
         }
-
+        
         return $rules;
     }
 }
