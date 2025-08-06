@@ -3,7 +3,6 @@
 namespace App\Http\v1\Resources\Images;
 
 use App\Http\v1\Resources\BaseResource;
-use App\Http\v1\Responses\Response;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 

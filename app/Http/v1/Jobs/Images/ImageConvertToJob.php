@@ -32,8 +32,10 @@ class ImageConvertToJob extends BaseImageJob
     public function __construct(
         array $imagesDto,
         string $uuid,
-        string $productId, string $format, ?string $chainUuid = null)
-    {
+        string $productId,
+        string $format,
+        ?string $chainUuid = null
+    ) {
         parent::__construct($imagesDto, $uuid, $productId, $chainUuid);
 
         $this->format = $format;

@@ -83,11 +83,33 @@ class ImageProcessorService
             abort(404, 'Images не найдены');
         }
 
-        foreach ($images as $image) {
-            $this->removeImage($image);
-        }
+        $chain = ImagesProcessChain::createProcessingChain();
+        $this->removeOldImages($images, $requestDTO->imageId);
+        $newImageResponse = $this->processAndStoreImage($requestDTO, $chain->id);
+        
+        ImageResizeJob::dispatch($newImageResponse->images, Str::uuid(), $requestDTO->productId, $chain->id);
+        return $newImageResponse;
+    }
 
-        return $this->createImages($requestDTO);
+    private function removeOldImages(Collection $images, ?string $imageId): void
+    {
+        if ($imageId) {
+            $this->removeOldImageFiles($images);
+        } else {
+            foreach ($images as $image) {
+                $this->removeImage($image);
+            }
+        }
+    }
+
+    private function removeOldImageFiles(Collection $images): void
+    {
+        foreach ($images as $image) {
+            $imagePaths = $this->imageStorage->getAllImagePaths($image->productId, $image->typeId, $image->name);
+            foreach ($imagePaths as $imagePath) {
+                $this->imageStorage->deleteAndPrune($imagePath);
+            }
+        }
     }
 
     /**

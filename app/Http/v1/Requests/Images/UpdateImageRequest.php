@@ -2,8 +2,6 @@
 
 namespace App\Http\v1\Requests\Images;
 
-use App\Http\v1\Enums\ImageMimes;
-use App\Http\v1\Rules\MixedImage;
 use OpenApi\Attributes as OA;
 
 /**
@@ -46,6 +44,7 @@ class UpdateImageRequest extends ImagesRequest
     {
         $rules = parent::rules();
         $rules['images'][] = 'required';
+        $rules['images'][] = 'min:1';
         $rules['images.*'][] = 'required';
 
         return $rules;

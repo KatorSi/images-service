@@ -69,6 +69,13 @@ class ImagesRequest extends FormRequest
         return (int) $this->typeId === ImageType::TYPE_MAIN->value;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->hasFile('images')) {
+            $this->merge(['images' => $this->file('images')]);
+        }
+    }
+
     /**
      * Список правил для валидации запроса
      *

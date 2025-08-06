@@ -2,8 +2,6 @@
 
 namespace App\Http\v1\Requests\Images;
 
-use App\Http\v1\Enums\ImageMimes;
-use App\Http\v1\Rules\MixedImage;
 use Illuminate\Http\UploadedFile;
 use OpenApi\Attributes as OA;
 
@@ -17,4 +15,23 @@ use OpenApi\Attributes as OA;
     title: 'UpdateByImageTypeRequest',
     xml: new OA\Xml(name: 'UpdateByImageTypeRequest')
 )]
-class UpdateImageByTypeRequest extends UpdateImageRequest {}
+class UpdateImageByTypeRequest extends UpdateImageRequest
+{
+    protected function prepareForValidation(): void
+    {
+        if ($this->hasFile('images')) {
+            $this->merge(['images' => $this->file('images')]);
+        }
+    }
+
+    public function rules(): array
+    {
+        $rules = parent::rules();
+
+        if ((int) $this->route('typeId') === 2) {
+            $rules['images'][] = 'max:1';
+        }
+
+        return $rules;
+    }
+}

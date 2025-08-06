@@ -11,7 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Intervention\Image\Interfaces\ImageInterface;
-use PHPUnit\Event\Code\Throwable;
+use Throwable;
 
 abstract class BaseImageJob implements ShouldQueue
 {
@@ -233,7 +233,7 @@ abstract class BaseImageJob implements ShouldQueue
      */
     public function failed(Throwable $exception): void
     {
-        $this->markChainFailed($this->queueName, $exception->message());
+        $this->markChainFailed($this->queueName, $exception->getMessage());
 
         // TODO: добавить компенсацию процесса в дочерние классы или сюда
     }

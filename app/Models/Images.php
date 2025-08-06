@@ -154,19 +154,22 @@ class Images extends BaseModel
     public static function saveImage(array $data): Images
     {
         try {
-            $image = DB::transaction(static function () use ($data) {
-                $image = new Images($data);
+            return DB::transaction(static function () use ($data) {
+                $image = self::createOrUpdateImage($data);
                 $image->product()->associate($image->productId);
-                $image->save();
-
                 return $image;
             });
         } catch (\Exception $e) {
             Log::error($e->getMessage());
             abort(400, 'Ошибка сохранения images');
         }
+    }
 
-        return $image;
+    private static function createOrUpdateImage(array $data): Images
+    {
+        return isset($data['uuid'])
+            ? Images::updateOrCreate(['uuid' => $data['uuid']], $data)
+            : Images::create($data);
     }
 
     /**
