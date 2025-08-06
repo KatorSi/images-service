@@ -233,7 +233,9 @@ class ImageProcessorService
 
             // сохраняем uuid обновляемого изображения
             if ($requestDTO->imageId) {
+                $existingImage = Images::find($requestDTO->imageId);
                 $imageData['uuid'] = $requestDTO->imageId;
+                $imageData['name'] = $existingImage ? $existingImage->name : $imageData['name'];
             }
 
             // Сохраняем файл
