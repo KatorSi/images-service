@@ -84,9 +84,10 @@ class ImageProcessorService
         }
 
         $chain = ImagesProcessChain::createProcessingChain();
-        $this->removeOldImages($images, $requestDTO->imageId);
+
         $newImageResponse = $this->processAndStoreImage($requestDTO, $chain->id);
-        
+        $this->removeOldImages($images, $requestDTO->imageId);
+
         ImageResizeJob::dispatch($newImageResponse->images, Str::uuid(), $requestDTO->productId, $chain->id);
         return $newImageResponse;
     }

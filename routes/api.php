@@ -18,7 +18,8 @@ Route::prefix('v1')->name('v1.')->group(function () {
         Route::get('/{productUuid}/{typeId}', 'getAll')->name('getAll');
         Route::post('/', 'create')->name('create');
         Route::patch('/{uuid}', 'update')->name('update');
-        Route::match(['put', 'post'], '/{productId}/{typeId}', 'updateAll')->name('updateAll');
+        Route::put('/{productId}/{typeId}', 'updateAll')->name('updateAll');
+        Route::patch('/{productId}/{typeId}', 'updateAll')->name('updateAll.patch');
         Route::delete('/{uuid}', 'delete')->name('delete');
         Route::delete('/{productUuid}/{typeId}', 'deleteAll')->name('deleteAll');
     });
