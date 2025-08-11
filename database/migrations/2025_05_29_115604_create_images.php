@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -20,7 +21,7 @@ return new class() extends Migration
             $table->string('extension');
             $table->string('dimension');
             $table->integer('size');
-            $table->bigInteger('created_at');
+            $table->bigInteger('created_at')->default(new Expression('extract(epoch from now())::bigint'));
             $table->bigInteger('updated_at')->nullable();
 
             $table->foreign('type_id')

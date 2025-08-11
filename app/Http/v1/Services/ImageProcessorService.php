@@ -14,7 +14,9 @@ use App\Http\v1\Jobs\Images\ImageResizeJob;
 use App\Models\Images;
 use App\Models\ImagesProcessChain;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Intervention\Image\Interfaces\ImageInterface;
 use Throwable;
 
 class ImageProcessorService
@@ -42,12 +44,12 @@ class ImageProcessorService
      *
      * @param ImageRequestDTO $requestDto
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
     public function createImages(ImageRequestDTO $requestDto): ImageResponseDTO
     {
         $chain = ImagesProcessChain::createProcessingChain();
-
         $imageResponseDto = $this->processAndStoreImage($requestDto, $chain->id);
 
         ImageResizeJob::dispatch($imageResponseDto->images, Str::uuid(), $requestDto->productId, $chain->id);
@@ -74,6 +76,7 @@ class ImageProcessorService
      *
      * @param UpdateImageRequestDTO $requestDTO
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
     public function updateImage(UpdateImageRequestDTO $requestDTO): ImageResponseDTO
@@ -84,33 +87,16 @@ class ImageProcessorService
         }
 
         $chain = ImagesProcessChain::createProcessingChain();
+        $newImageResponse = null;
 
-        $newImageResponse = $this->processAndStoreImage($requestDTO, $chain->id);
-        $this->removeOldImages($images, $requestDTO->imageId);
+        DB::transaction(function () use ($chain, $images, $requestDTO, &$newImageResponse) {
+            $newImageResponse = $this->processAndStoreImage($requestDTO, $chain->id, $images->first()->name);
+            $this->bulkImagesRemoval($images);
+        });
 
         ImageResizeJob::dispatch($newImageResponse->images, Str::uuid(), $requestDTO->productId, $chain->id);
+
         return $newImageResponse;
-    }
-
-    private function removeOldImages(Collection $images, ?string $imageId): void
-    {
-        if ($imageId) {
-            $this->removeOldImageFiles($images);
-        } else {
-            foreach ($images as $image) {
-                $this->removeImage($image);
-            }
-        }
-    }
-
-    private function removeOldImageFiles(Collection $images): void
-    {
-        foreach ($images as $image) {
-            $imagePaths = $this->imageStorage->getAllImagePaths($image->productId, $image->typeId, $image->name);
-            foreach ($imagePaths as $imagePath) {
-                $this->imageStorage->deleteAndPrune($imagePath);
-            }
-        }
     }
 
     /**
@@ -118,71 +104,42 @@ class ImageProcessorService
      *
      * @param DeleteImageRequestDTO $requestDTO
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
     public function deleteImages(DeleteImageRequestDTO $requestDTO): ImageResponseDTO
     {
         $images = $this->getImagesByRequestDto($requestDTO);
+        if ($images->isEmpty()) {
+            return new ImageResponseDTO(null, $requestDTO->productId, $requestDTO->typeId, []);
+        }
+
         $responseDTO = new ImageResponseDTO(
             chainUuid: null,
             productId: $requestDTO->productId,
             typeId: $requestDTO->typeId,
-            images: []
+            images: $images->map(static fn (Images $image) => $this->buildImageDto($image)->toArray())->all(),
         );
-        foreach ($images as $image) {
-            $responseDTO->images[] = $this->buildImageDto($image)->toArray();
-            $this->removeImage($image);
-        }
+
+        $this->bulkImagesRemoval($images);
 
         return $responseDTO;
     }
 
     /**
-     * Удаление изображения из системы
+     * Централизованное удаление изображений и моделей
      *
-     * @param Images $image
+     * @param Collection<int, Images> $images
      * @return void
-     * @throws Throwable
      */
-    public function removeImage(Images $image): void
+    private function bulkImagesRemoval(Collection $images): void
     {
-        $imagePaths = $this->imageStorage->getAllImagePaths($image->productId, $image->typeId, $image->name);
-
-        foreach ($imagePaths as $imagePath) {
-            $this->imageStorage->deleteAndPrune($imagePath);
+        if ($images->isEmpty()) {
+            return;
         }
+        $this->imageStorage->deleteImageFiles($images);
 
-        Images::deleteImage($image);
-    }
-
-    /**
-     * Сохранение изображений в базу и файловую систему
-     *
-     * @param array<string, mixed> $imageData
-     * @param string $image
-     * @return Images
-     * @throws Throwable
-     */
-    public function saveImage(array $imageData, string $image): Images
-    {
-        if (empty($imageData['path'])) {
-            $savePath = $this->imageStorage->generateImagePath(
-                $imageData['productId'],
-                $imageData['typeId'],
-                $imageData['name'],
-                $imageData['dimension'],
-                $imageData['extension'],
-            );
-            $name = pathinfo($savePath, PATHINFO_FILENAME);
-            $imageData['path'] = $savePath;
-            $imageData['name'] = $name;
-        }
-        $size = $this->imageStorage->store($image, $imageData['path']);
-
-        $imageData['size'] = $size;
-        $imageData['dimension'] = implode('x', $imageData['dimension']);
-
-        return Images::saveImage($imageData);
+        Images::query()->whereIn('id', $images->pluck('id'))->delete();
     }
 
     /**
@@ -190,63 +147,94 @@ class ImageProcessorService
      *
      * @param ImageRequestDTO $requestDTO
      * @param string $chainId
+     * @param string|null $nameForUpdate
      * @return ImageResponseDTO
+     *
      * @throws Throwable
      */
-    private function processAndStoreImage(ImageRequestDTO $requestDTO, string $chainId): ImageResponseDTO
+    private function processAndStoreImage(ImageRequestDTO $requestDTO, string $chainId, ?string $nameForUpdate = null): ImageResponseDTO
     {
-        $responseDto = new ImageResponseDTO(
-            chainUuid: $chainId,
-            productId: $requestDTO->productId,
-            typeId: $requestDTO->typeId,
-            images: []
-        );
+        $savedImageDTOs = [];
+        $imagesToSave = [];
 
         foreach ($requestDTO->images as $uploadedFile) {
             $imageInstance = $this->imageManipulator->read($uploadedFile);
             $imageString = $this->imageManipulator->getImageString($imageInstance);
 
-            $dimension = [$imageInstance->width(), $imageInstance->height()];
+            $mainImageData = $this->prepareImageData($requestDTO, $imageInstance, $nameForUpdate);
+            $imagesToSave[] = ['data' => $mainImageData, 'content' => $imageString];
 
-            $ext = $this->imageManipulator->getImageExtension($imageInstance);
-
-            $imagePath = $this->imageStorage->generateImagePath(
-                $requestDTO->productId,
-                $requestDTO->typeId,
-                $requestDTO->name,
-                $dimension,
-                $ext,
-            );
-            $imageData = [
-                'productId' => $requestDTO->productId,
-                'name' => pathinfo($imagePath, PATHINFO_FILENAME),
-                'path' => $imagePath,
-                'dimension' => $dimension,
-                'extension' => $ext,
-            ];
-
-            // Если тип главный, сохраняем сначала оригинал
             if ($requestDTO->typeId === ImageType::TYPE_MAIN->value) {
-                $originalData = $imageData;
-                $originalData['typeId'] = ImageType::TYPE_ORIGINAL->value;
-                $this->saveImage($originalData, $imageString);
+                $mainImageData['typeId'] = ImageType::TYPE_ORIGINAL->value;
+                $imagesToSave[] = ['data' => $mainImageData, 'content' => $imageString];
             }
-
-            // сохраняем uuid обновляемого изображения
-            if ($requestDTO->imageId) {
-                $existingImage = Images::find($requestDTO->imageId);
-                $imageData['uuid'] = $requestDTO->imageId;
-                $imageData['name'] = $existingImage ? $existingImage->name : $imageData['name'];
-            }
-
-            // Сохраняем файл
-            $imageData['typeId'] = $requestDTO->typeId;
-            $imageModel = $this->saveImage($imageData, $imageString);
-
-            $responseDto->images[] = $this->buildImageDto($imageModel);
         }
 
-        return $responseDto;
+        $savedModels = $this->saveImages($imagesToSave);
+
+        foreach ($savedModels as $imageModel) {
+            if ($imageModel->typeId === $requestDTO->typeId) {
+                $savedImageDTOs[] = $this->buildImageDto($imageModel);
+            }
+        }
+
+        return new ImageResponseDTO($chainId, $requestDTO->productId, $requestDTO->typeId, $savedImageDTOs);
+    }
+
+    /**
+     * Подготовка массива данных для сохранения модели Images
+     *
+     * @param ImageRequestDTO $requestDTO
+     * @param ImageInterface $imageInstance
+     * @param string|null $nameForUpdate
+     * @return array
+     */
+    private function prepareImageData(
+        ImageRequestDTO $requestDTO,
+        ImageInterface $imageInstance,
+        ?string $nameForUpdate
+    ): array {
+        $dimension = [$imageInstance->width(), $imageInstance->height()];
+        $extension = $this->imageManipulator->getImageExtension($imageInstance);
+
+        $path = $this->imageStorage->generateImagePath(
+            $requestDTO->productId,
+            $requestDTO->typeId,
+            $requestDTO->name,
+            $dimension,
+            $extension
+        );
+
+        return [
+            'uuid' => $requestDTO->imageId ?? Str::uuid()->toString(),
+            'productId' => $requestDTO->productId,
+            'typeId' => $requestDTO->typeId,
+            'name' => $requestDTO->imageId ? $nameForUpdate : basename($path),
+            'path' => $requestDTO->imageId ? str_replace(basename($path), $nameForUpdate, $path) : $path,
+            'dimension' => implode('x', $dimension),
+            'extension' => $extension,
+        ];
+    }
+
+    /**
+     * Массовое сохранение моделей
+     *
+     * @param array $imagesToSave
+     * @return Collection<int, Images>
+     */
+    private function saveImages(array $imagesToSave): Collection
+    {
+        $imageDataForInsert = [];
+        foreach ($imagesToSave as $image) {
+            $image['data']['size'] = $this->imageStorage->store($image['content'], $image['data']['path']);
+            $imageDataForInsert[] = $image['data'];
+        }
+
+        Images::insert($imageDataForInsert);
+
+        $paths = array_column($imageDataForInsert, 'path');
+
+        return Images::query()->whereIn('path', $paths)->get();
     }
 
     /**
@@ -272,20 +260,24 @@ class ImageProcessorService
      * Возвращает список изображений по запросу
      *
      * @param ImageRequestDTO $requestDTO
-     * @return Collection
+     * @return Collection<int, Images>
      */
     private function getImagesByRequestDto(ImageRequestDTO $requestDTO): Collection
     {
-        $images = collect();
-
         if ($requestDTO->imageId) {
-            return $images->push(Images::getById($requestDTO->imageId));
+            $image = Images::query()->find($requestDTO->imageId);
+
+            return $image ? collect([$image]) : collect();
         }
 
-        if ($requestDTO->typeId === ImageType::TYPE_MAIN->value) {
-            $images = Images::getProductImagesByTypeId($requestDTO->productId, ImageType::TYPE_ORIGINAL->value);
-        }
+        $query = Images::query()->where('productId', $requestDTO->productId);
 
-        return $images->merge(Images::getProductImagesByTypeId($requestDTO->productId, $requestDTO->typeId));
+        $typesToFind = ($requestDTO->typeId === ImageType::TYPE_MAIN->value)
+            ? [ImageType::TYPE_MAIN->value, ImageType::TYPE_ORIGINAL->value]
+            : [$requestDTO->typeId];
+
+        $query->whereIn('typeId', $typesToFind);
+
+        return $query->get();
     }
 }

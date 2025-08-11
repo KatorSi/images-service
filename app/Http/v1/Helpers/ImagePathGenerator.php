@@ -27,7 +27,7 @@ class ImagePathGenerator
         string $ext,
     ): string {
         $date = date('Ymd');
-        $transName = $this->transliterateToLatin($name);
+        $transName = Str::uuid(); // $this->transliterateToLatin($name);
         $width = $dimensions[0] ?? 0;
         $height = $dimensions[1] ?? 0;
         $imageNumber = $type === ImageType::TYPE_ADDITIONAL->value ? $this->getNextImageNumber($uuid, $type) : 0;
@@ -125,6 +125,7 @@ class ImagePathGenerator
         }
 
         $number = Str::afterLast($latestImageName, '_');
+        $number = Str::beforeLast($number, '.');
 
         if (!is_numeric($number)) {
             Log::warning('Изображение: '.$latestImageName.' товара: '.$uuid.' имеет некорректное название');

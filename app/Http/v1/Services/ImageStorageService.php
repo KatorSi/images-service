@@ -4,6 +4,7 @@ namespace App\Http\v1\Services;
 
 use App\Http\v1\Enums\ImageMimes;
 use App\Http\v1\Helpers\ImagePathGenerator;
+use App\Models\Images;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
@@ -51,6 +52,22 @@ class ImageStorageService
     public function getAllFiles(string $path): array
     {
         return $this->disk->allFiles($path);
+    }
+
+    /**
+     * Массовое удаление файлов изображений
+     *
+     * @param Collection<int, Images> $images
+     * @return void
+     */
+    public function deleteImageFiles(Collection $images): void
+    {
+        foreach ($images as $image) {
+            $imagePaths = $this->getAllImagePaths($image->productId, $image->typeId, $image->name);
+            foreach ($imagePaths as $imagePath) {
+                $this->deleteAndPrune($imagePath);
+            }
+        }
     }
 
     /**
