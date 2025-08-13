@@ -44,6 +44,14 @@ class ImagesRequest extends FormRequest
         required: true,
         schema: new OA\Schema(type: 'int')
     )]
+    #[OA\Parameter(
+        parameter: 'ChainUuid',
+        name: 'chainUuid',
+        description: 'Идентификатор цепочки заданий',
+        in: 'path',
+        required: true,
+        schema: new OA\Schema(type: 'string')
+    )]
     public int $maxSizeKb = 5120;
 
     /**

@@ -64,6 +64,8 @@ class ImageStorageService
     {
         foreach ($images as $image) {
             $imagePaths = $this->getAllImagePaths($image->productId, $image->typeId, $image->name);
+            $imagePaths->add($image->path);
+
             foreach ($imagePaths as $imagePath) {
                 $this->deleteAndPrune($imagePath);
             }
@@ -186,12 +188,11 @@ class ImageStorageService
      * @param string $ext
      * @return string
      */
-    public function generateImagePath(string $productId, int $typeId, string $name, array $dimension, string $ext): string
+    public function generateImagePath(string $productId, int $typeId, array $dimension, string $ext): string
     {
         return $this->pathGenerator->generatePath(
             $productId,
             $typeId,
-            $name,
             $dimension,
             $ext
         );

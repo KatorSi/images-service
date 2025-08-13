@@ -461,4 +461,61 @@ class ImagesController extends Controller
             new ImagesListResourceDto($this->imagesService->getAll($productUuid, $typeId)),
         );
     }
+
+    #[OA\Get(
+        path: '/v1/images/chain/{chainUuid}',
+        summary: 'Найти цепочку заданий',
+        tags: ['Images'],
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/ChainUuid'),
+        ],
+        responses: [
+            new OA\Response(
+                response: Response::HTTP_OK,
+                description: 'OK',
+                content: new OA\JsonContent(
+                    allOf: [
+                        new OA\Schema(ref: '#/components/schemas/WrapResponse'),
+                        new OA\Schema(
+                            properties: [
+                                new OA\Property(
+                                    property: 'body',
+                                    ref: '#/components/schemas/ChainResourceDto',
+                                    type: 'object',
+                                ),
+                            ]
+                        ),
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: Response::HTTP_BAD_REQUEST,
+                description: 'Ошибка запроса',
+                content: new OA\JsonContent(
+                    allOf: [
+                        new OA\Schema(
+                            properties: [
+                                new OA\Property(property: 'success', type: 'boolean', example: false),
+                                new OA\Property(property: 'code', type: 'string', example: Response::HTTP_BAD_REQUEST),
+                                new OA\Property(property: 'message', type: 'string', example: 'Ошибка запроса'),
+                            ],
+                        ),
+                        new OA\Schema(ref: '#/components/schemas/WrapResponse'),
+                    ]
+                )
+            ),
+        ]
+    )]
+    /**
+     * Метод выдачи информации о цепочке заданий
+     *
+     * @param string $chainUuid
+     * @return Response
+     */
+    public function getChain(string $chainUuid): Response
+    {
+        return new Response(
+            new BaseResource($this->imagesService->getChain($chainUuid)),
+        );
+    }
 }

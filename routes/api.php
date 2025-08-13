@@ -16,10 +16,10 @@ Route::prefix('v1')->name('v1.')->group(function () {
     Route::controller(ImagesController::class)->name('images.')->prefix('images')->group(function () {
         Route::get('/{uuid}', 'get')->name('get');
         Route::get('/{productUuid}/{typeId}', 'getAll')->name('getAll');
+        Route::get('/chain/{chainUuid}', 'getChain')->name('getChain');
         Route::post('/', 'create')->name('create');
         Route::patch('/{uuid}', 'update')->name('update');
         Route::put('/{productId}/{typeId}', 'updateAll')->name('updateAll');
-        Route::patch('/{productId}/{typeId}', 'updateAll')->name('updateAll.patch');
         Route::delete('/{uuid}', 'delete')->name('delete');
         Route::delete('/{productUuid}/{typeId}', 'deleteAll')->name('deleteAll');
     });

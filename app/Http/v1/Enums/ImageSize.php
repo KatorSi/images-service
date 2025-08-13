@@ -32,7 +32,6 @@ enum ImageSize: string
     public static function getDimensionsByType(ImageType $type): array
     {
         return match ($type) {
-            ImageType::TYPE_ORIGINAL => [],
             ImageType::TYPE_MAIN, ImageType::TYPE_ADDITIONAL, ImageType::TYPE_OPENGRAPH => self::getAllDimensions(),
         };
     }

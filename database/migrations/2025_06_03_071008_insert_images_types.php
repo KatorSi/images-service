@@ -21,21 +21,16 @@ return new class() extends Migration
         DB::table($this->table)->insert([
             [
                 'id' => 1,
-                'name' => 'original',
-                'created_at' => time(),
-            ],
-            [
-                'id' => 2,
                 'name' => 'main',
                 'created_at' => time(),
             ],
             [
-                'id' => 3,
+                'id' => 2,
                 'name' => 'additional',
                 'created_at' => time(),
             ],
             [
-                'id' => 4,
+                'id' => 3,
                 'name' => 'opengraph',
                 'created_at' => time(),
             ],

@@ -32,8 +32,8 @@ class ImageManipulatorService
         $readable = ($source instanceof UploadedFile) ? $source->getContent() : $source;
         try {
             return $this->manager->read($readable);
-        } catch (Exception $exception) {
-            throw new RestException('Изображение невозможно прочитать', 400);
+        } catch (Exception $e) {
+            throw new RestException('Изображение невозможно прочитать. Ошибка: '.$e->getMessage(), 400);
         }
     }
 

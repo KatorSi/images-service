@@ -13,9 +13,12 @@ use App\Http\v1\Exceptions\RestException;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
+use App\Http\v1\Resources\Chains\ChainsDtoResource;
 use App\Models\Images;
+use App\Models\ImagesProcessChain;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
+use FunctionalPHP\FantasyLand\Chain;
 use Throwable;
 
 class ImagesService
@@ -40,7 +43,7 @@ class ImagesService
     public function create(CreateImagesRequest $request): ImageResponseDTO
     {
         $dtoData = $request->validated();
-        $product = Products::query()->findOrFail($dtoData['productId']);
+        $product = Products::query()->findOrFail($dtoData['productId']); // мб лишнее или перенести в реквест
         $dtoData['name'] = $product->name;
 
         $imageRequestDto = new CreateImageRequestDTO(
@@ -211,6 +214,21 @@ class ImagesService
         }
 
         return $imagesDtos;
+    }
+
+    /**
+     * Получает данные о цепочке
+     *
+     * @param string $chainUuid
+     * @return ChainsDtoResource
+     */
+    public function getChain(string $chainUuid): ChainsDtoResource
+    {
+        $this->checkUuid($chainUuid);
+
+        $chain = ImagesProcessChain::query()->findOrFail($chainUuid);
+
+        return new ChainsDtoResource($chain);
     }
 
     /**

@@ -66,7 +66,11 @@ class ImageProcessorService
     public function getImage(GetImageRequestDTO $requestDto): GetImageResponseDTO
     {
         $image = Images::getById($requestDto->uuid);
-        $urls = $this->imageStorage->getAllImageUrls($image->productId, $image->typeId, $image->name);
+        $urls = $this->imageStorage->getAllImageUrls(
+            $image->productId,
+            $image->typeId,
+            Str::beforeLast($image->name, '.')
+        );
 
         return new GetImageResponseDTO($image, $urls->toArray());
     }
@@ -90,8 +94,8 @@ class ImageProcessorService
         $newImageResponse = null;
 
         DB::transaction(function () use ($chain, $images, $requestDTO, &$newImageResponse) {
-            $newImageResponse = $this->processAndStoreImage($requestDTO, $chain->id, $images->first()->name);
             $this->bulkImagesRemoval($images);
+            $newImageResponse = $this->processAndStoreImage($requestDTO, $chain->id, $images->first()->name);
         });
 
         ImageResizeJob::dispatch($newImageResponse->images, Str::uuid(), $requestDTO->productId, $chain->id);
@@ -139,7 +143,7 @@ class ImageProcessorService
         }
         $this->imageStorage->deleteImageFiles($images);
 
-        Images::query()->whereIn('id', $images->pluck('id'))->delete();
+        Images::query()->whereIn('uuid', $images->pluck('uuid'))->delete();
     }
 
     /**
@@ -163,11 +167,6 @@ class ImageProcessorService
 
             $mainImageData = $this->prepareImageData($requestDTO, $imageInstance, $nameForUpdate);
             $imagesToSave[] = ['data' => $mainImageData, 'content' => $imageString];
-
-            if ($requestDTO->typeId === ImageType::TYPE_MAIN->value) {
-                $mainImageData['typeId'] = ImageType::TYPE_ORIGINAL->value;
-                $imagesToSave[] = ['data' => $mainImageData, 'content' => $imageString];
-            }
         }
 
         $savedModels = $this->saveImages($imagesToSave);
@@ -200,7 +199,6 @@ class ImageProcessorService
         $path = $this->imageStorage->generateImagePath(
             $requestDTO->productId,
             $requestDTO->typeId,
-            $requestDTO->name,
             $dimension,
             $extension
         );
@@ -230,7 +228,7 @@ class ImageProcessorService
             $imageDataForInsert[] = $image['data'];
         }
 
-        Images::insert($imageDataForInsert);
+        Images::upsert($imageDataForInsert, 'uuid');
 
         $paths = array_column($imageDataForInsert, 'path');
 
@@ -272,11 +270,7 @@ class ImageProcessorService
 
         $query = Images::query()->where('productId', $requestDTO->productId);
 
-        $typesToFind = ($requestDTO->typeId === ImageType::TYPE_MAIN->value)
-            ? [ImageType::TYPE_MAIN->value, ImageType::TYPE_ORIGINAL->value]
-            : [$requestDTO->typeId];
-
-        $query->whereIn('typeId', $typesToFind);
+        $query->whereIn('typeId', $requestDTO->typeId);
 
         return $query->get();
     }

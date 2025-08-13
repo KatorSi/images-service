@@ -4,10 +4,9 @@ namespace App\Http\v1\Enums;
 
 enum ImageType: int
 {
-    case TYPE_ORIGINAL = 1;
-    case TYPE_MAIN = 2;
-    case TYPE_ADDITIONAL = 3;
-    case TYPE_OPENGRAPH = 4;
+    case TYPE_MAIN = 1;
+    case TYPE_ADDITIONAL = 2;
+    case TYPE_OPENGRAPH = 3;
 
     /**
      * Возвращает возможные значения типов
