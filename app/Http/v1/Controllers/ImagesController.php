@@ -6,6 +6,7 @@ use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
 use App\Http\v1\Resources\BaseResource;
+use App\Http\v1\Resources\Chains\ChainsDtoResource;
 use App\Http\v1\Resources\Images\ImagesDtoResource;
 use App\Http\v1\Resources\Images\ImagesListResourceDto;
 use App\Http\v1\Resources\Images\ImagesProcessJobResource;
@@ -480,7 +481,7 @@ class ImagesController extends Controller
                             properties: [
                                 new OA\Property(
                                     property: 'body',
-                                    ref: '#/components/schemas/ChainResourceDto',
+                                    ref: '#/components/schemas/ChainsDtoResource',
                                     type: 'object',
                                 ),
                             ]
@@ -515,7 +516,7 @@ class ImagesController extends Controller
     public function getChain(string $chainUuid): Response
     {
         return new Response(
-            new BaseResource($this->imagesService->getChain($chainUuid)),
+            new ChainsDtoResource($this->imagesService->getChain($chainUuid)),
         );
     }
 }

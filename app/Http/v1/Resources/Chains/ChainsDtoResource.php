@@ -22,42 +22,57 @@ use OpenApi\Attributes as OA;
     description: 'Данные о dto цепочки для ответа',
     properties: [
         new OA\Property(
-            property: 'body',
-            properties: [
-                new OA\Property(
-                    property: 'uuid',
-                    type: 'string',
-                    example: '01973507-58g1-7898-b3da-e6jif7fab4ce'
-                ),
-                new OA\Property(
-                    property: 'currentStep',
-                    type: 'string',
-                    example: 'resize'
-                ),
-                new OA\Property(
-                    property: 'status',
-                    type: 'string',
-                    example: 'processing',
-                ),
-                new OA\Property(
-                    property: 'error',
-                    type: 'string',
-                    example: null,
-                ),
-                new OA\Property(
-                    property: 'createdAt',
-                    type: 'int',
-                    example: 1754919893,
-                ),
-                new OA\Property(
-                    property: 'updatedAt',
-                    type: 'int',
-                    example: 1754919909,
-                ),
-            ],
-            type: 'object'
+            property: 'uuid',
+            type: 'string',
+            example: '01973507-58g1-7898-b3da-e6jif7fab4ce'
+        ),
+        new OA\Property(
+            property: 'currentStep',
+            type: 'string',
+            example: 'resize'
+        ),
+        new OA\Property(
+            property: 'status',
+            type: 'string',
+            example: 'processing',
+        ),
+        new OA\Property(
+            property: 'error',
+            type: 'string',
+            example: null,
+        ),
+        new OA\Property(
+            property: 'createdAt',
+            type: 'int',
+            example: 1754919893,
+        ),
+        new OA\Property(
+            property: 'updatedAt',
+            type: 'int',
+            example: 1754919909,
         ),
     ],
     xml: new OA\Xml(name: 'ChainsDtoResource')
 )]
-class ChainsDtoResource extends BaseResource {}
+class ChainsDtoResource extends BaseResource
+{
+    /**
+     * Преобразует ресурс в массив
+     *
+     * @param Request $request
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $chain = $this->resource;
+
+        return [
+            'id' => $chain->id,
+            'currentStep' => $chain->currentStep,
+            'status' => $chain->status,
+            'error' => $chain->error,
+            'createdAt' => $chain->createdAt,
+            'updatedAt' => $chain->updatedAt,
+        ];
+    }
+}

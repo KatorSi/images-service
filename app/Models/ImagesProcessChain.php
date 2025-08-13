@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -32,17 +31,9 @@ class ImagesProcessChain extends BaseModel
      */
     protected $casts = [
         'step_data' => 'json',
+        'created_at' => 'timestamp',
+        'updated_at' => 'timestamp',
     ];
-
-    /**
-     * Связь с обрабатываемым изображением
-     *
-     * @return BelongsTo
-     */
-    public function image(): BelongsTo
-    {
-        return $this->belongsTo(ProductsImages::class, 'image_id');
-    }
 
     /**
      * Сохранение данных о текущем задании

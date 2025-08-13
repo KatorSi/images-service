@@ -220,15 +220,13 @@ class ImagesService
      * Получает данные о цепочке
      *
      * @param string $chainUuid
-     * @return ChainsDtoResource
+     * @return ImagesProcessChain
      */
-    public function getChain(string $chainUuid): ChainsDtoResource
+    public function getChain(string $chainUuid): ImagesProcessChain
     {
         $this->checkUuid($chainUuid);
 
-        $chain = ImagesProcessChain::query()->findOrFail($chainUuid);
-
-        return new ChainsDtoResource($chain);
+        return ImagesProcessChain::query()->findOrFail($chainUuid);
     }
 
     /**

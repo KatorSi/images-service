@@ -46,10 +46,10 @@ class MixedImage implements ValidationRule
                 $fail($validator->errors());
             }
         } elseif (is_string($value) && Str::startsWith($value, 'data:image')) {
-            $decodedData = null;
             if (!preg_match('/^data:image\/(\w+);base64,/', $value, $type)
                 || !($decodedData = base64_decode(substr($value, strpos($value, ',') + 1), true))) {
                 $fail('Поле :attribute не является допустимым изображением в кодировке base64');
+                return;
             }
 
             $mimeType = strtolower($type[1]);
