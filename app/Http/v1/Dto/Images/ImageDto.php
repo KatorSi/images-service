@@ -35,7 +35,7 @@ final class ImageDto
     /** @var int */
     public int $size;
 
-    /** @var array<int, int> */
+    /** @var array<int, int> width, height */
     public array $dimension;
 
     /** @var array<int, ImageDto|ImageInterface> */

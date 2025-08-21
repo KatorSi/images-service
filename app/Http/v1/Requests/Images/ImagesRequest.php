@@ -52,7 +52,7 @@ class ImagesRequest extends FormRequest
         required: true,
         schema: new OA\Schema(type: 'string')
     )]
-    public int $maxSizeKb = 5120;
+    private int $maxSizeKb = 5120;
 
     /**
      * Определяет, авторизован ли пользователь для выполнения этого запроса.

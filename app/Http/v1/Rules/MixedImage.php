@@ -27,7 +27,7 @@ class MixedImage implements ValidationRule
     }
 
     /**
-     * Запуск правила валидации0
+     * Запуск правила валидации
      *
      * @param string $attribute
      * @param mixed $value

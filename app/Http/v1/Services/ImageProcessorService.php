@@ -269,7 +269,7 @@ class ImageProcessorService
 
         $query = Images::query()->where('productId', $requestDTO->productId);
 
-        $query->whereIn('typeId', $requestDTO->typeId);
+        $query->where('typeId', $requestDTO->typeId);
 
         return $query->get();
     }
