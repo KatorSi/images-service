@@ -54,7 +54,7 @@ final class GetImageResponseDTO
     /**
      * Возвращает объект dto в виде массива
      *
-     * @return array<string, int|string>
+     * @return array<string, int|string|array>
      */
     public function toArray(): array
     {

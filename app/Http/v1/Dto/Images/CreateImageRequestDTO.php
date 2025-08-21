@@ -12,25 +12,4 @@ use Illuminate\Http\UploadedFile;
  * @property string $productId
  * @property array<int, UploadedFile|string> $images
  */
-final class CreateImageRequestDTO extends ImageRequestDTO
-{
-    /**
-     * Конструктор класса DTO
-     *
-     * @param string $name
-     * @param string $productId
-     * @param int $typeId
-     * @param array<int, UploadedFile|string> $images
-     */
-    /*public function __construct(
-        string $name,
-        string $productId,
-        int $typeId,
-        array $images,
-    ) {
-        $this->name = $name;
-        $this->typeId = $typeId;
-        $this->productId = $productId;
-        $this->images = $images;
-    }*/
-}
+final class CreateImageRequestDTO extends ImageRequestDTO {}

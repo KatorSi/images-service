@@ -47,7 +47,7 @@ class ProductsService
             $this->throwProductExists();
         }
 
-        $product = Products::create($request->toArray()); // new Products($request->toArray());
+        $product = Products::create($request->toArray());
         $product->saveOrFail();
 
         return $product->setRawAttributes($product->getOriginal());

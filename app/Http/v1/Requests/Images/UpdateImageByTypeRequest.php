@@ -17,6 +17,11 @@ use OpenApi\Attributes as OA;
 )]
 class UpdateImageByTypeRequest extends UpdateImageRequest
 {
+    /**
+     * Подготовка к валидации
+     *
+     * @return void
+     */
     protected function prepareForValidation(): void
     {
         if ($this->hasFile('images')) {
@@ -24,14 +29,19 @@ class UpdateImageByTypeRequest extends UpdateImageRequest
         }
     }
 
+    /**
+     * Правила валидации
+     *
+     * @return array<string, string>
+     */
     public function rules(): array
     {
         $rules = parent::rules();
-        
+
         if ((int) $this->route('typeId') === 2) {
             $rules['images'][] = 'max:1';
         }
-        
+
         return $rules;
     }
 }

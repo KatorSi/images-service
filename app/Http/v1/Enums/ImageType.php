@@ -31,4 +31,18 @@ enum ImageType: int
             self::TYPE_OPENGRAPH->value,
         ];
     }
+
+    /**
+     * Проверяет валидность типа изображения
+     *
+     * @param int $typeId
+     * @return bool
+     */
+    public static function checkValidType(int $typeId): bool
+    {
+        if (!in_array($typeId, self::getDownloadableValues())) {
+            return false;
+        }
+        return true;
+    }
 }

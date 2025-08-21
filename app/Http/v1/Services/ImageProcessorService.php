@@ -9,7 +9,6 @@ use App\Http\v1\Dto\Images\ImageDto;
 use App\Http\v1\Dto\Images\ImageRequestDTO;
 use App\Http\v1\Dto\Images\ImageResponseDTO;
 use App\Http\v1\Dto\Images\UpdateImageRequestDTO;
-use App\Http\v1\Enums\ImageType;
 use App\Http\v1\Jobs\Images\ImageResizeJob;
 use App\Models\Images;
 use App\Models\ImagesProcessChain;

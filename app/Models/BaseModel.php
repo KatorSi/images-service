@@ -65,8 +65,7 @@ class BaseModel extends Model
     public function newEloquentBuilder($query): EloquentBuilder
     {
 
-        return new class($query) extends EloquentBuilder
-        {
+        return new class ($query) extends EloquentBuilder {
             /**
              * Добавляет условие where к запросу.
              * Преобразует имя столбца из camelCase в snake_case перед добавлением условия.

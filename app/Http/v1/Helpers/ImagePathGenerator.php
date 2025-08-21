@@ -2,8 +2,6 @@
 
 namespace App\Http\v1\Helpers;
 
-use App\Models\Images;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class ImagePathGenerator

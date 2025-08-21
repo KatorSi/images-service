@@ -112,6 +112,8 @@ class ImagesRequest extends FormRequest
                 ->where('type_id', $this->typeId);
 
             $rules['images'][] = 'max:1';
+        } else {
+            $rules['images'][] = 'max:10';
         }
 
         return $rules;

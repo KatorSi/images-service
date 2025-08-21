@@ -13,12 +13,10 @@ use App\Http\v1\Exceptions\RestException;
 use App\Http\v1\Requests\Images\CreateImagesRequest;
 use App\Http\v1\Requests\Images\UpdateImageByIdRequest;
 use App\Http\v1\Requests\Images\UpdateImageByTypeRequest;
-use App\Http\v1\Resources\Chains\ChainsDtoResource;
 use App\Models\Images;
 use App\Models\ImagesProcessChain;
 use App\Models\Products;
 use App\Traits\CheckUuidTrait;
-use FunctionalPHP\FantasyLand\Chain;
 use Throwable;
 
 class ImagesService
@@ -200,20 +198,20 @@ class ImagesService
     {
         $this->checkUuid($productUuid);
 
-        $product = Products::query()->findOrFail($productUuid);
-        $images = $product->images()->where(['type_id' => $typeId])->get();
-        $imagesDtos = [];
-        /** @var Images $image */
-        foreach ($images as $image) {
+        $product = Products::query()
+            ->with(['images' => function ($query) use ($typeId) {
+                $query->where('typeId', $typeId);
+            }])
+            ->findOrFail($productUuid);
+
+        return $product->images->map(function (Images $image) use ($product) {
             $imageRequestDto = new GetImageRequestDTO(
                 uuid: $image->uuid,
                 productId: $product->uuid,
                 typeId: $image->typeId,
             );
-            $imagesDtos[] = $this->imageProcessorService->getImage($imageRequestDto);
-        }
-
-        return $imagesDtos;
+            return $this->imageProcessorService->getImage($imageRequestDto);
+        })->all();
     }
 
     /**
@@ -237,7 +235,7 @@ class ImagesService
      */
     public function checkValidType(int $typeId): void
     {
-        if (!in_array($typeId, ImageType::getDownloadableValues())) {
+        if (!ImageType::checkValidType($typeId)) {
             $this->throwTypeNotSupport();
         }
     }
